@@ -130,6 +130,7 @@ class EntryHook : de.robv.android.xposed.IXposedHookLoadPackage {
         runCatching { ReadAloud.install() }.onFailure { log("read aloud failed: $it") }
         runCatching { Stt.install(lpparam) }.onFailure { log("speech to text failed: $it") }
         runCatching { RaidCard.install(lpparam) }.onFailure { log("raid card failed: $it") }
+        runCatching { GiftBrowser.install(lpparam) }.onFailure { log("gift browser failed: $it") }
         // The Application itself, so it watches screens from the very first one.
         runCatching { InAppUpdate.install(app ?: ctx) }.onFailure { log("in-app update failed: $it") }
         runCatching { (app ?: ctx.applicationContext as? Application)?.let { SettingsSync.install(it) } }

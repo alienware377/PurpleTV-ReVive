@@ -306,7 +306,7 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         return ContextThemeWrapper(base, base.theme).apply { applyOverrideConfiguration(cfg) }
     }
 
-    /** Twitch's own emote picker or rewards panel for stream [i], over the chats. */
+    /** Twitch's own emote picker, bits picker or rewards panel for stream [i], over the chats. */
     private fun openSheet(i: Int, kind: String) {
         val s = slots[i] ?: return
         val id = s.channelId
@@ -315,8 +315,16 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         val name = s.player.info.displayName ?: s.login
         s.chat.hideKeys()
         EmoteRepo.loadChannelAsync(id, s.login)
-        val ok = if (kind == "points") DualCards.openPoints(act, sheetHost.id, id, s.login, name)
-        else {
+        val ok = if (kind == "points") DualCards.openPoints(act, sheetHost.id, id, s.login, name, s.chat.viewerStatus()) { pick ->
+            val pane = DualRedeem.Pane(id, s.login, name, s.chat.isSubscribed(), s.chat.subsOnly)
+            DualRedeem.start(act, pane, pick) { pointsRedeemed(i, s) }
+        } else if (kind == "bits") DualBits.open(act, sheetHost.id, id, s.login, name) { text ->
+            if (slots[i] === s) {
+                text?.let { DualBits.insert(s.chat.box, it) }
+                closeSheet()
+                if (text != null) s.chat.focusBox()
+            }
+        } else {
             EmoteAutocomplete.useBox(s.chat.box)
             PickerFavorites.attachRoot(s.chat.box)
             DualCards.openEmotes(act, sheetHost.id, id, s.login, name) { action, code ->
@@ -339,6 +347,15 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         sheetHost.bringToFront()
         sheetClose.bringToFront()
         requestLayout()
+    }
+
+    /** A reward went through (or Twitch's own confirm sheet closed): show the new balance and load the panel again. */
+    private fun pointsRedeemed(i: Int, s: Slot) {
+        Thread({
+            runCatching { ChannelPoints.refreshBalance(EmoteRepo.authToken(context), s.login) }
+            s.chat.pointsChanged()
+        }, "ptv-dual-points").apply { isDaemon = true }.start()
+        if (slots[i] === s && sheetOwner == i) openSheet(i, "points")
     }
 
     /** True when a panel was open and is now closed. */

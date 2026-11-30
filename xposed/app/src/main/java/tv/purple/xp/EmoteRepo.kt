@@ -696,6 +696,24 @@ object EmoteRepo {
         }
     }.getOrElse { log("gqlPost failed: $it"); null }
 
+    /** What [gqlPostStatus] got back: the HTTP status and body, or [error] (the exception's class
+     *  name, no status) when the request itself failed. */
+    class GqlReply(val code: Int, val body: String?, val error: String? = null)
+
+    /** Same request as [gqlPost], but a failure is returned instead of logged, and an HTTP error
+     *  keeps its status, for callers that back off on 429 and 5xx. Never throws. */
+    fun gqlPostStatus(token: String, jsonBody: String): GqlReply = try {
+        val req = Request.Builder()
+            .url(GQL_URL)
+            .header("Client-ID", GQL_CLIENT_ID)
+            .apply { if (token.isNotBlank()) header("Authorization", "OAuth $token") }
+            .post(jsonBody.toRequestBody("application/json".toMediaType()))
+            .build()
+        http.newCall(req).execute().use { r -> GqlReply(r.code, r.body?.string()) }
+    } catch (t: Throwable) {
+        GqlReply(0, null, t.javaClass.simpleName)
+    }
+
     /** POST to Twitch's public Helix API as the signed-in user, for the few calls GQL has no
      *  stable form for (creating a clip). Same rules as [gqlPost]: the token goes only to Twitch
      *  and is never logged. Returns the HTTP code and body, or null on a network failure. */
@@ -713,8 +731,19 @@ object EmoteRepo {
      *  signing in to chat the way Twitch does. "" when logged out. Never logged. */
     fun ownLogin(ctx: Context): String = readAuthPref(ctx, "name")
 
-    /** The signed-in account's numeric id as text (key "userIdString"), "" when logged out. */
-    fun ownUserId(ctx: Context): String = readAuthPref(ctx, "userIdString")
+    /** The signed-in account's numeric id as text, "" when logged out. Twitch 31.7 keeps it as the
+     *  string "userIdString"; 31.1.2 has no such key and keeps an int under "userIdInt". */
+    fun ownUserId(ctx: Context): String {
+        val dir = File(ctx.applicationInfo.dataDir, "shared_prefs")
+        val files = dir.listFiles { f -> f.name.endsWith(".xml") } ?: return ""
+        for (f in files) {
+            val prefs = runCatching { ctx.getSharedPreferences(f.name.removeSuffix(".xml"), Context.MODE_PRIVATE) }.getOrNull() ?: continue
+            if (runCatching { prefs.getString("authToken_v2", null) }.getOrNull().isNullOrBlank()) continue
+            val all = runCatching { prefs.all }.getOrNull() ?: return ""
+            return PointsLogic.accountId(all["userIdString"], all["userIdInt"])
+        }
+        return ""
+    }
 
     /** Read the host's OAuth token (SharedPreferences key authToken_v2) by scanning the app's own
      *  shared_prefs dir: no hardcoded file name, obfuscation-immune. Returns "" if absent. */

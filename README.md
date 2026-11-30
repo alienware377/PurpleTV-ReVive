@@ -31,7 +31,7 @@ Both brought 7TV, BetterTTV and FrankerFaceZ emotes to Twitch on Android, and bt
 | **Emote stats** | Tap an emote in chat to also see who used it most in this chat since you opened it. Twitch's own emote card stays as it is, with the list added under it. |
 | **Frequently Used** | Emotes you send from the favorites bar or the suggestion list count towards Twitch's Frequently Used row, like ones picked in Twitch's own picker. |
 | **Emote picker backspace** | The backspace button in the emote picker deletes the whole last word or emote at once, or one letter, or keeps Twitch's own behaviour. |
-| **Auto-claim channel points** | Bonus chests are claimed automatically in the background, whether or not the chest is on screen. |
+| **Auto-claim channel points** | Bonus chests are claimed automatically in the background, whether or not the chest is on screen, with a check every 10 seconds. |
 | **Third-party badges** | 7TV, FFZ, BTTV, Chatterino, DankChat, Chatsen and Homies badges shown next to usernames. 7TV badges come over a live connection to 7TV for the chat you have open, the way Chatterino does it, so 7TV learns which channel you are watching, as with 7TV's own apps. Each source can be switched off. |
 | **Pronouns** | Pronoun tags from pronouns.alejo.io shown next to usernames. |
 | **Timestamps** | Nine timestamp formats, including seconds, which Twitch itself cannot show. Shown even if Twitch's own chat timestamps are off. |
@@ -63,7 +63,8 @@ Both brought 7TV, BetterTTV and FrankerFaceZ emotes to Twitch on Android, and bt
 | **Mod logs** | In channels you moderate (or your own), a line in chat says who timed out, banned, unbanned or deleted a message from whom, with the reason. Only works where you are a moderator. |
 | **Chat translation** | Chat lines in another language get a small translation under them, made on your phone. Nothing is sent anywhere. Pick the language to translate into and download it once from the Translation settings. English, Spanish, Portuguese, German, French, Italian, Russian, Chinese, Arabic, Japanese, Filipino and Lithuanian, with models trained further on chat-style lines. |
 | **Live captions** | Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on your phone, for streams in English, Spanish, German, French, Russian, Korean, Chinese, Japanese, Filipino or Lithuanian, English with Twitch slang, or Auto, which follows the language of each stream (pick the stream language, each is its own download). They can be translated into your language too, shown as lines or a box with history, and moved and resized anywhere on the screen. |
-| **Two streams** | Watch two live channels side by side, each with its own chat. Picture-in-picture shows both. |
+| **Two streams** | Watch two live channels side by side, each with its own chat, channel point rewards and bits. Picture-in-picture shows both. |
+| **Gift subs in the browser** | Gift buttons open the streamer's gift page in your browser. From a chat member's profile card, the checkout has that person already chosen. |
 | **Menus in your language** | PurpleTV's own menus, dialogs and messages in English, Spanish, Portuguese, German, French, Italian, Russian, Chinese, Arabic, Japanese, Korean, Filipino or Lithuanian. They follow the phone, or pick one under Info, App language. |
 | **Chat appearance** | Font size, alternating row backgrounds, opacity, and the landscape chat width, with a separate width for the expanded chat (swipe from the video edge). |
 | **Chat menu in landscape** | The three-dots chat menu beside the chat box shows in landscape too, not only in portrait. On by default. |

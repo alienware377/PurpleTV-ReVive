@@ -440,6 +440,9 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
     }
     private val emoteBtn = iconButton(DualIcons.Smile(), "Emotes") { onSheet?.invoke("emotes") }
     private val menuBtn = iconButton(DualIcons.More(), "Chat settings") { openChatMenu() }
+    private val bitsBtn = iconButton(DualBits.Gem(), "Bits") { onSheet?.invoke("bits") }.apply { visibility = View.GONE }
+    /** The channel takes cheers, so the bits button and the menu entry may show. */
+    private var bitsOn = false
 
     private val inputRow = LinearLayout(ctx).apply {
         orientation = HORIZONTAL
@@ -448,6 +451,7 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         addView(pointsBtn, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40f)).apply { rightMargin = dp(2f) })
         addView(input, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(emoteBtn, LayoutParams(dp(36f), dp(36f)).apply { leftMargin = dp(2f) })
+        addView(bitsBtn, LayoutParams(dp(36f), dp(36f)))
         addView(menuBtn, LayoutParams(dp(30f), dp(36f)))
         addView(sendBtn, LayoutParams(dp(38f), dp(40f)))
     }
@@ -458,12 +462,38 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
 
     private val pointsTick: Runnable = object : Runnable {
         override fun run() {
-            ChannelPoints.balance(login)?.let { b ->
-                val t = TwoStreamsRoot.count(b)
-                if (pointsBtn.text?.toString() != t) pointsBtn.text = t
-            }
+            showPoints()
             if (started) main.postDelayed(this, POINTS_MS)
         }
+    }
+
+    private fun showPoints() {
+        ChannelPoints.balance(login)?.let { b ->
+            val t = TwoStreamsRoot.count(b)
+            if (pointsBtn.text?.toString() != t) pointsBtn.text = t
+        }
+    }
+
+    /** The balance changed (a reward was redeemed): show it now instead of at the next tick. */
+    fun pointsChanged() { main.post { showPoints() } }
+
+    /** Whether this chat is in sub-only mode, from ROOMSTATE; null until it has said. */
+    @Volatile var subsOnly: Boolean? = null
+        private set
+
+    /** Whether the signed-in account subscribes to this channel, from the badges on its USERSTATE. */
+    fun isSubscribed(): Boolean {
+        val st = DualIrc.userState(login) ?: return false
+        return IrcParse.badges(st.tag("badges")).any { it.first == "subscriber" || it.first == "founder" }
+    }
+
+    /** The signed-in account as the rewards panel wants it: display name, moderator, channel owner. */
+    fun viewerStatus(): Triple<String, Boolean, Boolean> {
+        val st = DualIrc.userState(login)
+        val name = st?.tag("display-name")?.trim().orEmpty().ifEmpty { DualIrc.selfLogin().orEmpty() }
+        val mod = st != null && (st.tag("mod") == "1" || IrcParse.badges(st.tag("badges")).any { it.first == "moderator" })
+        val owner = !ownId.isNullOrEmpty() && ownId == channelId
+        return Triple(name, mod, owner)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -475,8 +505,14 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
             val v = if (tight) View.GONE else View.VISIBLE
             emoteBtn.visibility = v
             menuBtn.visibility = v
+            showBits()
             if (tight) showSendTip() else removeSendTip()
         }
+    }
+
+    private fun showBits() {
+        val v = if (bitsOn && !tight) View.VISIBLE else View.GONE
+        if (bitsBtn.visibility != v) bitsBtn.visibility = v
     }
 
     private fun showSendMenu() {
@@ -484,8 +520,9 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         val pm = PopupMenu(ContextThemeWrapper(context, android.R.style.Theme_Material), sendBtn, Gravity.END)
         pm.menu.add(0, 1, 0, I18n.t("Emotes"))
         pm.menu.add(0, 2, 1, I18n.t("Chat settings"))
+        if (bitsOn) pm.menu.add(0, 3, 2, I18n.t("Bits"))
         pm.setOnMenuItemClickListener {
-            when (it.itemId) { 1 -> onSheet?.invoke("emotes"); 2 -> openChatMenu() }
+            when (it.itemId) { 1 -> onSheet?.invoke("emotes"); 2 -> openChatMenu(); 3 -> onSheet?.invoke("bits") }
             true
         }
         pm.show()
@@ -695,6 +732,9 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         if (started) { SideEmotes.unpin(channelId.orEmpty()); SideEmotes.pin(id) }
         channelId = id
         allVer++
+        bitsOn = false
+        showBits()
+        DualBits.available(context, id) { on -> if (channelId == id) { bitsOn = on; showBits() } }
         SideEmotes.load(id, login, onLists)
         TwitchBadges.load(context, id, onLists)
         if (started) {
@@ -774,7 +814,10 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
             }
             "CLEARMSG" -> m.tag("target-msg-id")?.let { deleteMessage(it) }
             "CLEARCHAT" -> clearChat(m)
-            "ROOMSTATE" -> m.tag("room-id")?.let { setChannelId(it) }
+            "ROOMSTATE" -> {
+                m.tag("room-id")?.let { setChannelId(it) }
+                m.tag("subs-only")?.let { subsOnly = it == "1" }
+            }
         }
     }
 
@@ -1327,6 +1370,17 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         if (text.isEmpty() || (isMe && text.length <= 4)) return
         if (!DualIrc.canSend()) {
             toast(context, if (connected) "Log in to Twitch to chat" else "Not connected to chat yet")
+            return
+        }
+        // A cheermote in the message is spent through Twitch, after a confirm; over IRC it would only look like one.
+        if (DualBits.holdsCheer(channelId, text)) {
+            val act = host()
+            val id = channelId
+            if (act == null || id.isNullOrEmpty()) toast(context, "Not connected to chat yet")
+            else DualBits.confirm(act, id, login, text) {
+                if (input.text?.toString()?.trim() == text) input.setText("")
+                cancelReply()
+            }
             return
         }
         val parent = replying?.takeIf { !text.startsWith("/") }
