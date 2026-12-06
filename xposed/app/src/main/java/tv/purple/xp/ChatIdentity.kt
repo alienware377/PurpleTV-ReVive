@@ -35,7 +35,7 @@ object ChatIdentity {
 
     /** Our badge span. Subclasses ImageSpan so the existing animation driver still starts animated
      *  (DankChat / Chatsen GIF) badges, but is its own type so emote hit-testing can skip it. */
-    class PtvBadgeSpan(d: Drawable, val title: String, val src: String = "", val url: String = "") : ImageSpan(d, ALIGN_BASELINE)
+    class PtvBadgeSpan(d: Drawable, val title: String, val src: String = "", val url: String = "") : CenteredImageSpan(d)
 
     /** Non-breaking space: a one-character carrier for a badge ImageSpan. It never matches an
      *  emote name, so the tap-to-preview scan can't mistake a badge for an emote. */

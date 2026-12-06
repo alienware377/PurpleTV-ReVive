@@ -101,6 +101,8 @@ class EntryHook : de.robv.android.xposed.IXposedHookLoadPackage {
         runCatching { PushFix.install() }.onFailure { log("push fix failed: $it") }
         runCatching { EmoteHooks.install(lpparam) }.onFailure { log("emote hooks failed: $it") }
         runCatching { Channels.install(lpparam) }.onFailure { log("channel probe failed: $it") }
+        runCatching { ScreenChannels.install(lpparam) }.onFailure { log("screen channels failed: $it") }
+        runCatching { PortalEmotes.install() }.onFailure { log("portal emotes failed: $it") }
         runCatching { EmoteAutocomplete.install(lpparam) }.onFailure { log("autocomplete failed: $it") }
         runCatching { GlVideoFilter.install() }.onFailure { log("GL filter install failed: $it") }
         runCatching { FrequentEmotes.install(lpparam) }.onFailure { log("frequent emotes failed: $it") }

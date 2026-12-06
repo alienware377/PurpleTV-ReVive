@@ -55,7 +55,7 @@ object EmoteHooks {
      *  ImageSpan so the existing animation driver (getSpans(ImageSpan)) still finds it. [url] is
      *  the address the name had when the picture was put on, so a later pass can tell when the
      *  name has since moved to another picture (a channel emote that reuses a global name). */
-    class PtvEmoteSpan(d: Drawable, val emoteName: String, val url: String? = null) : ImageSpan(d, ALIGN_BASELINE)
+    class PtvEmoteSpan(d: Drawable, val emoteName: String, val url: String? = null) : CenteredImageSpan(d)
 
     /** TextViews we've already attached the tap-to-preview touch listener to. */
     private val TOUCH_WIRED = java.util.Collections.newSetFromMap(

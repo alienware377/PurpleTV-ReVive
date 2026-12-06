@@ -81,6 +81,7 @@ object EmoteRepo {
     /** Twitch emotes known to belong to a channel (sub, follower, bits tier), as opposed to
      *  globals, hype train, Prime, Turbo and the like. Only orders the suggestion strip. */
     private val channelOwned: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    fun isChannelOwned(name: String) = name in channelOwned
     /** Twitch emotes known not to be channel emotes, so a later channel source cannot relabel them. */
     private val notChannel: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val CHANNEL_TYPES = setOf("SUBSCRIPTIONS", "FOLLOWER", "BITS_BADGE_TIERS")

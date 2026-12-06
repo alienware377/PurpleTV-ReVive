@@ -59,6 +59,13 @@ object Channels {
         installReplay(lp)
     }
 
+    /** From a creator or moderator screen that knows its channel without a chat connection key. */
+    fun onScreenChannel(id: String, name: String?) {
+        liveId = id; liveName = name
+        if (TwoStreams.isOpen()) return
+        EmoteRepo.loadChannelAsync(id, name)
+    }
+
     /** The channel whose chat last connected, and the channel of the last replayed line. */
     @Volatile private var liveId: String? = null
     @Volatile private var liveName: String? = null

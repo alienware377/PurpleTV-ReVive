@@ -65,6 +65,22 @@ object ChatAppearance {
             XposedBridge.hookAllMethods(Activity::class.java, "onResume", hook)
             log("ChatAppearance installed")
         }.onFailure { log("ChatAppearance hook failed: $it") }
+        // Twitch resets each message view to its own style (and so its own text size) every time
+        // a row is bound. The layout-pass walk normally puts our size back, but RecyclerView can
+        // rebind and lay out rows on its own without a pass over the whole window, and those rows
+        // then kept Twitch's size next to correctly sized ones until something else relaid the
+        // screen. Re-applying right after the reset covers every bind.
+        runCatching {
+            XposedBridge.hookAllMethods(TextView::class.java, "setTextAppearance", object : XC_MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    val tv = param.thisObject as? TextView ?: return
+                    val name = Res.entry(tv) ?: return
+                    if (name != "chat_message_item" && name != "chat_message") return
+                    val stored = Settings.getInt(KEY_FONT_SIZE, 0)
+                    if (stored > 0) runCatching { applyFontSize(tv, stored.coerceIn(8, 24).toFloat()) }
+                }
+            })
+        }.onFailure { log("ChatAppearance bind hook failed: $it") }
     }
 
     /** Re-apply right after a slider or toggle changes in the settings menu. */

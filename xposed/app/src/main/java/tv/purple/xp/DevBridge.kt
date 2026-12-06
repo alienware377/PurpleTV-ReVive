@@ -70,6 +70,9 @@ import android.os.Build
  *        languages into English
  *   ... -a tv.purple.xp.DEV_TR --es op into --es lang es       downloads what translates into it
  *   ... -a tv.purple.xp.DEV_TR --es op tr --es text "hola" --es from es --es to en
+ * Pages Twitch shows in a WebView (PortalEmotes, "PE dev" lines):
+ *   ... -a tv.purple.xp.DEV_WEB --es b64 BASE64   runs a script in the page on screen, logs the result
+ *   ... -a tv.purple.xp.DEV_WEB --es op debug     turns on WebView debugging until the app restarts
  * Two streams (TwoStreams, "TS" lines), on a live stream screen:
  *   ... -a tv.purple.xp.DEV_DUAL --es op open --es login A --es login2 B   opens the two-streams
  *        screen with channels A and B
@@ -109,6 +112,7 @@ object DevBridge {
     private const val ACTION_TR = "tv.purple.xp.DEV_TR"
     private const val ACTION_BADGE = "tv.purple.xp.DEV_BADGE"
     private const val ACTION_DUAL = "tv.purple.xp.DEV_DUAL"
+    private const val ACTION_WEB = "tv.purple.xp.DEV_WEB"
 
     /** The activity on screen, so a probe can look at its views. */
     @Volatile private var top: java.lang.ref.WeakReference<android.app.Activity>? = null
@@ -147,6 +151,7 @@ object DevBridge {
                         ACTION_TR -> translateTest(app, i)
                         ACTION_BADGE -> BadgeInfo.dev(i)
                         ACTION_DUAL -> TwoStreams.dev(i)
+                        ACTION_WEB -> PortalEmotes.dev(i)
                         ACTION_VIEW -> view(i.getStringExtra("re").orEmpty(), i.getBooleanExtra("click", false), i.getStringExtra("text"))
                         ACTION_FIND -> find(i.getStringExtra("re").orEmpty(), i.getBooleanExtra("click", false),
                             i.getStringExtra("url"))
@@ -160,7 +165,7 @@ object DevBridge {
             addAction(ACTION_ADVOL)
             addAction(ACTION_PBYP); addAction(ACTION_CAPTION); addAction(ACTION_STT); addAction(ACTION_TTS)
             addAction(ACTION_CLIP); addAction(ACTION_STATS)
-            addAction(ACTION_ANIM); addAction(ACTION_TR); addAction(ACTION_BADGE); addAction(ACTION_DUAL)
+            addAction(ACTION_ANIM); addAction(ACTION_TR); addAction(ACTION_BADGE); addAction(ACTION_DUAL); addAction(ACTION_WEB)
         }
         (app as? android.app.Application)?.registerActivityLifecycleCallbacks(
             object : android.app.Application.ActivityLifecycleCallbacks {
