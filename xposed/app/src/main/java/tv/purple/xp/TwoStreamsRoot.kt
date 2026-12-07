@@ -23,10 +23,13 @@ import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
+import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -67,6 +70,12 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         fun dismiss(i: Int)
         fun laidOut()
         fun detached(root: TwoStreamsRoot)
+        /** The screen was pulled down: shrink it into the small box over Twitch. */
+        fun minimize()
+        /** The small box was tapped: back to the full screen. */
+        fun expand()
+        /** The small box's close button: both streams close. */
+        fun closeMini()
     }
 
     private class Slot(val login: String, val player: DualPlayer, val chat: DualChatPane, val header: DualHeader) {
@@ -112,6 +121,62 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         isClickable = true
         visibility = View.GONE
     }
+    /**
+     * Pulled down into a small box over Twitch: only the two players, stacked, and Twitch's own
+     * screen stays usable around it.
+     */
+    private var mini = false
+    /** The small box, in our coordinates. */
+    private val miniBox = Rect()
+    /** Twitch's own small player, hidden under ours, in window coordinates; empty when there is none. */
+    private val twitchBox = Rect()
+    /** The corner the small box sits in: 1 is the right side, 2 the bottom. */
+    private var corner = Settings.getInt(KEY_MINI_CORNER, Settings.getInt(KEY_TWITCH_CORNER, 3)).coerceIn(0, 3)
+    private val miniClose = ImageView(act).apply {
+        setImageDrawable(DualIcons.Close())
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        contentDescription = I18n.t("Close two streams")
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x99000000.toInt()) }
+        visibility = View.GONE
+    }
+    /** Where each player was drawn before a change of size, so it can glide from there; null when none is due. */
+    private var glideFrom: Array<RectF?>? = null
+    /** The strips and chats fade in after the small box grows back. */
+    private var fadeIn = false
+    // A gesture that started on a player: pulling the screen down, or moving and pinching a zoomed picture.
+    private var pullOn = -1
+    private var pulling = false
+    private var pullY = 0f
+    private var panOn = -1
+    private var panning = false
+    private var pinchOn = -1
+    private var lastX = 0f
+    private var lastY = 0f
+    private var focusX = 0f
+    private var focusY = 0f
+    /** The views under the finger got a cancel: the rest of this gesture is ours alone. */
+    private var taken = false
+    private var velocity: VelocityTracker? = null
+    // A touch on the small box: 1 on the box, 2 on Twitch's hidden player, which it must not reach.
+    private var miniTouch = 0
+    private var miniMoving = false
+    private val scaler = ScaleGestureDetector(act, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScaleBegin(d: ScaleGestureDetector): Boolean {
+            if (pinchOn < 0) return false
+            focusX = d.focusX
+            focusY = d.focusY
+            return true
+        }
+
+        override fun onScale(d: ScaleGestureDetector): Boolean {
+            val p = slots.getOrNull(pinchOn)?.player ?: return false
+            p.zoomBy(d.scaleFactor, d.focusX - p.left, d.focusY - p.top)
+            p.panBy(d.focusX - focusX, d.focusY - focusY)
+            focusX = d.focusX
+            focusY = d.focusY
+            return true
+        }
+    }).apply { isQuickScaleEnabled = false }
     private val sheetClose = ImageView(act).apply {
         setImageDrawable(DualIcons.ChevronDown())
         scaleType = ImageView.ScaleType.FIT_CENTER
@@ -137,6 +202,7 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         layoutDirection = View.LAYOUT_DIRECTION_LTR
         addView(sheetHost)
         addView(sheetClose)
+        addView(miniClose)
     }
 
     // ---- streams ----
@@ -163,6 +229,9 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         header.onVolume = { p, done -> if (slots[i] === s) setVolume(i, p, done) }
         player.onInfo = { inf -> if (slots[i] === s) onInfo(i, s, inf) }
         player.setVolumePercent(s.volume)
+        player.small = mini || inPip()
+        if (mini && !inPip()) { header.visibility = View.GONE; chat.visibility = View.GONE }
+        miniClose.bringToFront()
         if (startPaused) {
             s.paused = true
             s.heldByUser = heldByUser
@@ -200,7 +269,7 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
     fun captionPlayer(): Any? = slots[captionIndex()]?.player?.ivsPlayer
     fun captionLogin(): String? = captionName
     fun captionSince(): Long = captionFrom
-    fun captionView(): DualPlayer? = if (inPip()) null else slots[captionIndex()]?.player
+    fun captionView(): DualPlayer? = if (inPip() || mini) null else slots[captionIndex()]?.player
 
     private fun onInfo(i: Int, s: Slot, inf: DualPlayer.Info) {
         s.header.bind(inf)
@@ -227,6 +296,40 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
     }
 
     fun devCard(i: Int, kind: String) { slots.getOrNull(i)?.chat?.devCard(kind) }
+
+    /**
+     * Test hook: a two-finger pinch on player [i] that ends with the fingers [scale] times as far
+     * apart, then a one-finger move by ([dx], [dy]), sent through the real touch handling.
+     */
+    fun devPinch(i: Int, scale: Float, dx: Float, dy: Float) {
+        val p = slots.getOrNull(i)?.player ?: return
+        val cx = p.left + p.width / 2f
+        val cy = p.top + p.height / 2f
+        val d0 = p.width * 0.12f
+        val t0 = android.os.SystemClock.uptimeMillis()
+        fun send(t: Long, action: Int, n: Int, d: Float, ox: Float = 0f, oy: Float = 0f) {
+            val props = Array(n) { k -> MotionEvent.PointerProperties().apply { id = k; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+            val coords = Array(n) { k ->
+                MotionEvent.PointerCoords().apply { x = cx + ox + (if (k == 0) -d else d); y = cy + oy; pressure = 1f; size = 1f }
+            }
+            val e = MotionEvent.obtain(t0, t, action, n, props, coords, 0, 0, 1f, 1f, 0, 0,
+                android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
+            dispatchTouchEvent(e)
+            e.recycle()
+        }
+        val second = MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+        val lift = MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+        var t = t0
+        send(t, MotionEvent.ACTION_DOWN, 1, d0)
+        t += 16; send(t, second, 2, d0)
+        val steps = 12
+        for (k in 1..steps) { t += 16; send(t, MotionEvent.ACTION_MOVE, 2, d0 + (d0 * scale - d0) * k / steps) }
+        val d1 = d0 * scale
+        t += 16; send(t, lift, 2, d1)
+        for (k in 1..steps) { t += 16; send(t, MotionEvent.ACTION_MOVE, 1, d1, dx * k / steps, dy * k / steps) }
+        t += 16; send(t, MotionEvent.ACTION_UP, 1, d1, dx, dy)
+        log("TS dev pinch on ${i + 1}: zoom now ${p.zoomLevel}")
+    }
 
     /** Test hook: what a real raid does to pane [i] when it leaves, without joining anything. */
     fun devRaid(i: Int, login: String) {
@@ -442,7 +545,172 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         if (pip == on) return
         pip = on
         if (on) { closeMenus(); closeSheet() }
+        for (s in slots) s?.player?.small = on || mini
+        look()
         requestLayout()
+    }
+
+    // ---- the small box ----
+
+    fun isMini() = mini
+
+    /** The corner the small box sits in: 1 is the right side, 2 the bottom. */
+    fun boxCorner() = corner
+
+    /**
+     * Shrink into the small box (true) or grow back to the full screen (false). The players glide
+     * from where they are drawn now, so a pull that is let go carries on from under the finger.
+     */
+    fun setMini(on: Boolean) {
+        if (mini == on) return
+        glideFrom = Array(2) { k -> slots[k]?.player?.let { drawnRect(it) } }
+        animate().cancel()
+        translationY = 0f
+        alpha = 1f
+        mini = on
+        if (on) {
+            closeMenus()
+            closeSheet()
+            for (s in slots) s?.chat?.hideKeys()
+            findFocus()?.clearFocus()
+        } else fadeIn = true
+        for (s in slots) s?.player?.small = on || inPip()
+        look()
+        requestLayout()
+    }
+
+    /** Twitch's own small player, hidden under ours, in window coordinates, or null when there is none. */
+    fun setTwitchBox(r: Rect?) {
+        val now = r ?: Rect()
+        if (now == twitchBox) return
+        twitchBox.set(now)
+        // Until the box is moved by hand, it takes the corner Twitch puts its own small player in,
+        // so that one stays covered.
+        twitchLocal()?.let { tb ->
+            val c = (if (tb.exactCenterX() > width / 2f) 1 else 0) or (if (tb.exactCenterY() > height / 2f) 2 else 0)
+            if (Settings.getInt(KEY_TWITCH_CORNER, -1) != c) Settings.setInt(KEY_TWITCH_CORNER, c)
+            if (c != corner && Settings.getInt(KEY_MINI_CORNER, -1) < 0) {
+                corner = c
+                if (mini) glideFrom = Array(2) { k -> slots[k]?.player?.let { drawnRect(it) } }
+            }
+        }
+        if (mini) requestLayout()
+    }
+
+    /** The small box lets Twitch's screen show around it and keeps out of its focus and back key. */
+    private fun look() {
+        val m = mini && !inPip()
+        setBackgroundColor(if (m) Color.TRANSPARENT else BG)
+        isFocusable = !m
+        isFocusableInTouchMode = !m
+        descendantFocusability = if (m) ViewGroup.FOCUS_BLOCK_DESCENDANTS else ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        miniClose.visibility = if (m) View.VISIBLE else View.GONE
+        if (m) miniClose.bringToFront()
+    }
+
+    /** Where [v] is drawn now in our coordinates, counting any glide or pull still under way. */
+    private fun drawnRect(v: View): RectF {
+        val l = v.left + v.translationX
+        val t = v.top + v.translationY + translationY
+        return RectF(l, t, l + v.width * v.scaleX, t + v.height * v.scaleY)
+    }
+
+    /** Twitch's hidden small player in our coordinates, or null. */
+    private fun twitchLocal(): Rect? {
+        if (twitchBox.isEmpty) return null
+        getLocationInWindow(loc)
+        return Rect(twitchBox).apply { offset(-loc[0], -loc[1]) }
+    }
+
+    /**
+     * The small box: about a third of a wide screen or half of a tall one, two 16:9 players stacked,
+     * in its corner. It lines up with Twitch's own small player, which keeps clear of Twitch's tabs
+     * at the bottom, and covers it when it sits in the same corner.
+     */
+    private fun miniFrames() {
+        val m = dp(8)
+        val area = Rect(safe.left + m, safe.top + m, max(safe.left + m, safe.right - m), max(safe.top + m, safe.bottom - m))
+        val tb = twitchLocal()
+        // In a bottom corner the box keeps to the line Twitch's own small player keeps to, clear of
+        // Twitch's tabs at the bottom where it has them.
+        if (tb != null && corner and 2 != 0 && tb.exactCenterY() > height / 2f && tb.bottom > area.top + dp(120))
+            area.bottom = min(area.bottom, tb.bottom)
+        val wide = safe.width() > safe.height()
+        var bw = min(max((safe.width() * if (wide) 0.3f else 0.5f).toInt(), dp(160)), dp(420))
+        if (tb != null) bw = max(bw, tb.width())
+        bw = max(0, min(bw, area.width()))
+        var bh = bw * 9 / 8
+        val maxH = (area.height() * 0.85f).toInt()
+        if (bh > maxH) { bh = max(0, maxH); bw = bh * 8 / 9 }
+        val right = corner and 1 != 0
+        val bottom = corner and 2 != 0
+        var l = if (right) area.right - bw else area.left
+        var t = if (bottom) area.bottom - bh else area.top
+        // In the same corner as Twitch's hidden small player, edge to edge with it, so it is covered.
+        if (tb != null && (tb.exactCenterX() > width / 2f) == right && (tb.exactCenterY() > height / 2f) == bottom) {
+            l = if (right) tb.right - bw else tb.left
+            t = if (bottom) tb.bottom - bh else tb.top
+        }
+        l = l.coerceIn(safe.left, max(safe.left, safe.right - bw))
+        t = t.coerceIn(safe.top, max(safe.top, safe.bottom - bh))
+        miniBox.set(l, t, l + bw, t + bh)
+        frames[0].set(l, t, l + bw, t + bh / 2)
+        frames[3].set(l, t + bh / 2, l + bw, t + bh)
+        shape = "small box"
+    }
+
+    /** The players glide from where they were drawn to where they are now laid out. */
+    private fun glide(from: Array<RectF?>) {
+        for (k in 0..1) {
+            val p = slots[k]?.player ?: continue
+            val f = from[k] ?: continue
+            if (p.width == 0 || p.height == 0 || f.width() <= 0f || f.height() <= 0f) continue
+            p.animate().cancel()
+            p.pivotX = 0f
+            p.pivotY = 0f
+            p.scaleX = f.width() / p.width
+            p.scaleY = f.height() / p.height
+            p.translationX = f.left - p.left
+            p.translationY = f.top - p.top
+            p.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f)
+                .setDuration(GLIDE_MS).setInterpolator(DecelerateInterpolator()).start()
+        }
+        if (mini && !inPip()) {
+            miniClose.animate().cancel()
+            miniClose.alpha = 0f
+            miniClose.animate().alpha(1f).setStartDelay(GLIDE_MS / 2).setDuration(GLIDE_MS / 2).start()
+        }
+    }
+
+    /** The finger moved the small box by ([dx], [dy]) so far. */
+    private fun moveMini(dx: Float, dy: Float) {
+        for (s in slots) s?.player?.let { it.animate().cancel(); it.translationX = dx; it.translationY = dy }
+        miniClose.alpha = 0f
+    }
+
+    /** Let go: the small box goes to the corner nearest to where it was dropped. */
+    private fun dropMini(dx: Float, dy: Float) {
+        val cx = miniBox.exactCenterX() + dx
+        val cy = miniBox.exactCenterY() + dy
+        corner = (if (cx > safe.exactCenterX()) 1 else 0) or (if (cy > safe.exactCenterY()) 2 else 0)
+        Settings.setInt(KEY_MINI_CORNER, corner)
+        glideFrom = Array(2) { k -> slots[k]?.player?.let { drawnRect(it) } }
+        requestLayout()
+    }
+
+    /** The full screen follows a pull down by [dy], and lets more of what is under it show the further it goes. */
+    private fun pullTo(dy: Float) {
+        val d = max(0f, dy)
+        translationY = d
+        alpha = 1f - 0.4f * min(1f, d / max(1, height))
+    }
+
+    /** Far or fast enough shrinks it into the small box; anything else puts it back. */
+    private fun endPull(vy: Float, cancelled: Boolean) {
+        pulling = false
+        val far = translationY > height * 0.2f || (vy > dp(900) && translationY > slop)
+        if (!cancelled && far) ui.minimize()
+        if (!mini) animate().translationY(0f).alpha(1f).setDuration(180).setInterpolator(DecelerateInterpolator()).start()
     }
 
     fun closeMenus() { for (s in slots) s?.header?.closeMenu() }
@@ -484,14 +752,15 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
     fun describe(): List<String> {
         val out = ArrayList<String>()
         out += "screen ${width}x$height, safe ${safe.toShortString()}, $shape, keyboard ${if (ime) "open" else "closed"}, " +
-            if (inPip()) "picture-in-picture" else "full window"
+            (if (inPip()) "picture-in-picture" else if (mini) "small box ${miniBox.toShortString()} corner $corner, " +
+                "Twitch's small player ${if (twitchBox.isEmpty) "-" else twitchBox.toShortString()}" else "full window")
         for (k in 0..1) {
             val s = slots[k] ?: continue
             val inf = s.player.info
             out += "${if (k == 0) "A" else "B"} ${s.login}: ${inf.state}${inf.message?.let { " ($it)" } ?: ""}, " +
                 "volume ${s.volume}, player ${s.player.width}x${s.player.height}, header ${s.header.width}x${s.header.height}, " +
                 "chat ${s.chat.width}x${s.chat.height}${if (s.compact == true) " compact" else ""}, cap ${s.capW}x${s.capH}, " +
-                "id ${s.channelId ?: "-"}, viewers ${inf.viewers ?: "-"}"
+                "id ${s.channelId ?: "-"}, viewers ${inf.viewers ?: "-"}, zoom ${"%.2f".format(s.player.zoomLevel)}"
         }
         return out
     }
@@ -509,9 +778,11 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         val h = b - t
         if (w <= 0 || h <= 0) return
         val small = inPip()
+        val boxed = mini && !small
+        val extras = !small && !boxed
         for (s in slots) {
             if (s == null) continue
-            val vis = if (small) View.GONE else View.VISIBLE
+            val vis = if (extras) View.VISIBLE else View.GONE
             if (s.header.visibility != vis) s.header.visibility = vis
             if (s.chat.visibility != vis) s.chat.visibility = vis
         }
@@ -522,27 +793,44 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
             pipFrames(w, h)
         } else {
             measureSafe(w, h)
-            val tall = safe.width() <= tallNoIme
-            for (s in slots) s?.header?.setTall(tall, stacked())
-            if (!tall) columns() else if (stacked()) stackedRows() else rows()
+            if (boxed) miniFrames()
+            else {
+                val tall = safe.width() <= tallNoIme
+                for (s in slots) s?.header?.setTall(tall, stacked())
+                if (!tall) columns() else if (stacked()) stackedRows() else rows()
+            }
         }
         for (k in 0..1) {
             val s = slots[k] ?: continue
             val pf = frames[k * 3]
             place(s.player, pf)
-            if (!small) {
+            if (extras) {
                 place(s.header, frames[k * 3 + 1])
                 place(s.chat, frames[k * 3 + 2])
             }
-            if (pf.width() > 0 && pf.height() > 0 && (pf.width() != s.capW || pf.height() != s.capH)) {
+            // The small box keeps the quality the full screen had, so a quick look around Twitch
+            // does not cost a blurry moment on the way back.
+            if (!boxed && pf.width() > 0 && pf.height() > 0 && (pf.width() != s.capW || pf.height() != s.capH)) {
                 s.capW = pf.width(); s.capH = pf.height()
                 runCatching { s.player.setCap(s.capW, s.capH) }
             }
             // A chat too short for its message box drops it, unless someone is typing in it.
-            val compact = small || (!ime && frames[k * 3 + 2].height() < dp(120))
+            val compact = !extras || (!ime && frames[k * 3 + 2].height() < dp(120))
             if (s.compact != compact) { s.compact = compact; s.chat.compact = compact }
+            if (extras && fadeIn) for (v in arrayOf<View>(s.header, s.chat)) {
+                v.alpha = 0f
+                v.animate().alpha(1f).setDuration(GLIDE_MS).start()
+            }
         }
-        if (sheetOwner >= 0 && !small) placeSheet()
+        fadeIn = false
+        if (boxed) {
+            val cs = dp(30)
+            val inset = dp(5)
+            place(miniClose, Rect(miniBox.right - cs - inset, miniBox.top + inset, miniBox.right - inset, miniBox.top + inset + cs))
+            if (miniClose.paddingLeft != dp(7)) miniClose.setPadding(dp(7), dp(7), dp(7), dp(7))
+        }
+        if (sheetOwner >= 0 && extras) placeSheet()
+        glideFrom?.let { from -> glideFrom = null; glide(from) }
         ui.laidOut()
     }
 
@@ -727,27 +1015,187 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
 
     // ---- input: everything stops here ----
 
+    /**
+     * On a player: a tap shows its controls, a pull down shrinks the screen into the small box, two
+     * fingers zoom the picture and one finger moves a zoomed picture. Once a pull or a zoom starts,
+     * the views under the finger get a cancel and the rest of the gesture is ours.
+     */
     @SuppressLint("ClickableViewAccessibility")
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (mini && !inPip()) return miniTouchEvent(ev)
+        trackVelocity(ev)
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = ev.x; downY = ev.y; downAt = ev.eventTime
+                taken = false
+                pulling = false
+                panning = false
+                pinchOn = -1
                 // A press on the player's "Tap to try again" label only retries.
                 val k = playerAt(ev.x, ev.y)
-                downOn = if (k >= 0 && onPlayerControl(k, ev.x, ev.y)) -1 else k
+                val onControl = k >= 0 && onPlayerControl(k, ev.x, ev.y)
+                downOn = if (onControl) -1 else k
+                val zoomed = !onControl && k >= 0 && slots[k]?.player?.zoomed == true
+                panOn = if (zoomed) k else -1
+                pullOn = if (!onControl && !zoomed) k else -1
+                pullY = ev.rawY
+                lastX = ev.x
+                lastY = ev.y
             }
-            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> downOn = -1
-            MotionEvent.ACTION_MOVE ->
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                downOn = -1
+                // Two fingers on the same picture zoom it.
+                if (pinchOn < 0 && !pulling && ev.pointerCount == 2) {
+                    val a = playerAt(ev.getX(0), ev.getY(0))
+                    if (a >= 0 && a == playerAt(ev.getX(1), ev.getY(1))) {
+                        pinchOn = a
+                        pullOn = -1
+                        panOn = -1
+                        panning = false
+                        take(ev)
+                    }
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
                 if (downOn >= 0 && (abs(ev.x - downX) > slop || abs(ev.y - downY) > slop)) downOn = -1
+                if (pinchOn < 0 && panOn >= 0 && ev.pointerCount == 1) {
+                    if (!panning && (abs(ev.x - downX) > slop || abs(ev.y - downY) > slop)) {
+                        panning = true
+                        lastX = ev.x
+                        lastY = ev.y
+                        take(ev)
+                    }
+                    if (panning) {
+                        slots.getOrNull(panOn)?.player?.panBy(ev.x - lastX, ev.y - lastY)
+                        lastX = ev.x
+                        lastY = ev.y
+                    }
+                }
+                if (pinchOn < 0 && pullOn >= 0 && !pulling && ev.pointerCount == 1) {
+                    val dy = ev.rawY - pullY
+                    val dx = ev.x - downX
+                    if (dy > slop * 2 && dy > abs(dx) * 1.5f && !inPip()) {
+                        pulling = true
+                        pullY = ev.rawY
+                        take(ev)
+                    }
+                }
+                if (pulling) pullTo(ev.rawY - pullY)
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                // One finger left after a pinch: it goes on moving the zoomed picture.
+                if (pinchOn >= 0 && ev.pointerCount == 2) {
+                    val rest = if (ev.actionIndex == 0) 1 else 0
+                    panOn = pinchOn
+                    panning = true
+                    pinchOn = -1
+                    lastX = ev.getX(rest)
+                    lastY = ev.getY(rest)
+                }
+            }
             MotionEvent.ACTION_UP -> {
                 val i = downOn
                 downOn = -1
-                if (i >= 0 && ev.eventTime - downAt < ViewConfiguration.getLongPressTimeout() && playerAt(ev.x, ev.y) == i)
+                if (pulling) endPull(flingSpeed(), false)
+                if (!taken && i >= 0 && ev.eventTime - downAt < ViewConfiguration.getLongPressTimeout() && playerAt(ev.x, ev.y) == i)
                     post { ui.tapPlayer(i) }
+                endGesture()
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                downOn = -1
+                if (pulling) endPull(0f, true)
+                endGesture()
             }
         }
-        super.dispatchTouchEvent(ev)
+        scaler.onTouchEvent(ev)
+        if (!taken) super.dispatchTouchEvent(ev)
         return true
+    }
+
+    /** The views under the finger are told the gesture is over; what follows is ours. */
+    private fun take(ev: MotionEvent) {
+        if (taken) return
+        taken = true
+        val c = MotionEvent.obtain(ev)
+        c.action = MotionEvent.ACTION_CANCEL
+        super.dispatchTouchEvent(c)
+        c.recycle()
+    }
+
+    private fun endGesture() {
+        for (k in setOf(pinchOn, panOn)) slots.getOrNull(k)?.player?.settleZoom()
+        pinchOn = -1
+        panOn = -1
+        panning = false
+        pullOn = -1
+        velocity?.recycle()
+        velocity = null
+    }
+
+    /** Speed is measured on the screen, since the view moves under the finger while it is pulled. */
+    private fun trackVelocity(ev: MotionEvent) {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) { velocity?.recycle(); velocity = VelocityTracker.obtain() }
+        val v = velocity ?: return
+        val c = MotionEvent.obtain(ev)
+        c.setLocation(ev.rawX, ev.rawY)
+        v.addMovement(c)
+        c.recycle()
+    }
+
+    /** How fast the finger was moving down when it let go, in pixels a second. */
+    private fun flingSpeed(): Float {
+        val v = velocity ?: return 0f
+        v.computeCurrentVelocity(1000)
+        return v.yVelocity
+    }
+
+    /**
+     * The small box: a tap makes it big again, a drag moves it to another corner, its cross closes
+     * both streams. A press anywhere else goes on to Twitch, except on Twitch's own small player
+     * hidden underneath, which would otherwise open on its own.
+     */
+    private fun miniTouchEvent(ev: MotionEvent): Boolean {
+        val x = ev.x.toInt()
+        val y = ev.y.toInt()
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                miniMoving = false
+                miniTouch = when {
+                    miniBox.contains(x, y) -> 1
+                    twitchLocal()?.contains(x, y) == true -> 2
+                    else -> 0
+                }
+                if (miniTouch == 0) return false
+                downX = ev.x; downY = ev.y; downAt = ev.eventTime
+            }
+            MotionEvent.ACTION_MOVE -> if (miniTouch == 1) {
+                val dx = ev.x - downX
+                val dy = ev.y - downY
+                if (!miniMoving && (abs(dx) > slop || abs(dy) > slop)) miniMoving = true
+                if (miniMoving) moveMini(dx, dy)
+            }
+            MotionEvent.ACTION_UP -> {
+                if (miniTouch == 1) {
+                    if (miniMoving) dropMini(ev.x - downX, ev.y - downY)
+                    else if (ev.eventTime - downAt < ViewConfiguration.getLongPressTimeout()) {
+                        if (onMiniClose(ev.x, ev.y)) post { ui.closeMini() } else post { ui.expand() }
+                    }
+                }
+                miniTouch = 0
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (miniTouch == 1 && miniMoving) dropMini(0f, 0f)
+                miniTouch = 0
+            }
+        }
+        return true
+    }
+
+    /** The close button, with some room around it for a finger. */
+    private fun onMiniClose(x: Float, y: Float): Boolean {
+        val m = dp(8)
+        return miniClose.visibility == View.VISIBLE && x >= miniClose.left - m && x < miniClose.right + m &&
+            y >= miniClose.top - m && y < miniClose.bottom + m
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -776,21 +1224,26 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
 
     /** A mouse wheel or a hovering pointer over us must not scroll or light up Twitch's views below. */
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (outsideBox(event)) return false
         super.dispatchGenericMotionEvent(event)
         return true
     }
 
     override fun dispatchHoverEvent(event: MotionEvent): Boolean {
+        if (outsideBox(event)) return false
         super.dispatchHoverEvent(event)
         return true
     }
+
+    /** A pointer beside the small box belongs to Twitch's screen. */
+    private fun outsideBox(e: MotionEvent) = mini && !inPip() && !miniBox.contains(e.x.toInt(), e.y.toInt())
 
     /**
      * Back closes the screen when it is let go, and only if the press started here: a press whose
      * start closed the keyboard or a menu is not a second back.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
+        if (event.keyCode != KeyEvent.KEYCODE_BACK || mini) return super.dispatchKeyEvent(event)
         when (event.action) {
             KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) backDown = !super.dispatchKeyEvent(event)
             KeyEvent.ACTION_UP -> {
@@ -806,6 +1259,7 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
     /** Arrow keys and tab keep to our views instead of wandering into Twitch's screen underneath. */
     override fun focusSearch(focused: View?, direction: Int): View? {
         val next = super.focusSearch(focused, direction)
+        if (mini) return next
         return if (next != null && inside(next)) next else focused
     }
 
@@ -834,6 +1288,11 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         const val VOLUME_KEY = "dual_ui_vol_"
         const val KEY_STACKED = "dual_stacked_chats"
         const val KEY_CHAT_SIZE = "dual_chat_size"
+        /** Kept on this device only, like the volumes. */
+        const val KEY_MINI_CORNER = "dual_ui_mini_corner"
+        /** The corner Twitch put its own small player in last time, for the box's first place. */
+        const val KEY_TWITCH_CORNER = "dual_ui_twitch_corner"
+        const val GLIDE_MS = 240L
         const val CHAT_SIZE_DEF = 85
         const val SHEET_MIN_DP = 320
         /** Enough for a few lines above the message box. */

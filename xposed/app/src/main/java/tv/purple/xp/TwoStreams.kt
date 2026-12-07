@@ -8,6 +8,7 @@ import android.content.ContextWrapper
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.media.AudioManager
 import android.media.session.MediaSession
@@ -30,6 +31,7 @@ import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -58,6 +60,10 @@ import java.util.WeakHashMap
  *
  * Each stream has its own volume, from the speaker button in its strip. Back closes the screen and Twitch's own player plays again. Each stream's strip can also carry on
  * with that stream alone in Twitch, or close it and carry on with the other.
+ *
+ * Pulling a stream down shrinks both players, stacked, into a small box in a corner, the way
+ * Twitch's own player shrinks: Twitch's player is asked to shrink as well (it stays paused, hidden
+ * under the box) and its screen can be used around the box. A tap on the box makes it big again.
  */
 object TwoStreams {
 
@@ -66,6 +72,12 @@ object TwoStreams {
     private const val SPLASH = "tv.twitch.android.app.core.LandingActivity"
     /** How long after a launcher tap the main screen's new intent still counts as that tap. */
     private const val LAUNCHER_MS = 5_000L
+    /** Twitch's draggable player screen: a pull down on it shrinks it into its small player. */
+    private const val THEATRE = "tv.twitch.android.shared.ui.elements.draggable.ConstraintTheatreContainerView"
+    /** How long Twitch's player gets to shrink before it is shown again. */
+    private const val SHRINK_WAIT_MS = 1_500L
+    /** How long Twitch's player has to stay small, or big again, to count. */
+    private const val SETTLE_MS = 250L
 
     private val ROW = arrayOf("create_clip_text_button", "create_clip_button_compose_view", "switch_to_vertical_view",
         "cast_button", "media_route_button", "share_button", "settings_button", "audio_and_subtitles")
@@ -94,7 +106,30 @@ object TwoStreams {
     private val hidden = ArrayList<Triple<WeakReference<View>, Int, Int>>()
     private val stopped = WeakHashMap<Activity, Boolean>()
 
+    // ---- the small box ----
+
+    @Volatile private var mini = false
+    /** Twitch's own player screen (its draggable theatre) that was asked to shrink with ours. */
+    private var theatre: WeakReference<View>? = null
+    /**
+     * That screen's player part, hidden while it sits small under our box. It is made see-through
+     * rather than invisible, so Twitch still lets it be moved; touches never reach it (see the box).
+     */
+    private var twitchSmall: WeakReference<View>? = null
+    private var twitchSmallWas = 1f
+    /** Twitch's player was seen small since the box opened, so growing again means it was opened. */
+    private var twitchShrank = false
+    /** Twitch's player did not shrink in time and is shown again. */
+    private var gaveUpHiding = false
+    private var miniAt = 0L
+    /** Twitch's own player went away while the box was small, so there is nothing of Twitch's to go back to. */
+    private var twitchGone = false
+    private var watchedTree: WeakReference<ViewTreeObserver>? = null
+
     fun isOpen(): Boolean = screen != null
+
+    /** Open, and shrunk into the small box with Twitch's own screen usable around it. */
+    fun isMini(): Boolean = mini
 
     /** What the live captions follow while this screen is open. The first three work from any thread. */
     fun captionPlayer(): Any? = screen?.captionPlayer()
@@ -238,6 +273,8 @@ object TwoStreams {
         twitchLogin = RefreshButton.liveLogin()
         sleeping = false
         pausedByStop = false
+        mini = false
+        twitchGone = false
         val r = TwoStreamsRoot(act, ui)
         screen = r
         host = WeakReference(act)
@@ -274,7 +311,8 @@ object TwoStreams {
         val k = keep.coerceIn(0, 1)
         val login = r.login(k)
         val tw = twitchLogin
-        if (login == null || login == tw || (tw == null && k == 0)) shut(resume = true, navigate = null, why = "keeping stream ${k + 1}")
+        if (login != null && twitchGone) shut(resume = false, navigate = login, why = "keeping $login, Twitch's own player is gone")
+        else if (login == null || login == tw || (tw == null && k == 0)) shut(resume = true, navigate = null, why = "keeping stream ${k + 1}")
         else shut(resume = false, navigate = login, why = "keeping $login")
     }
 
@@ -283,9 +321,17 @@ object TwoStreams {
      * in Twitch instead. Neither happens while the app is in the background, so nothing starts
      * playing out of sight.
      */
-    private fun shut(resume: Boolean, navigate: String?, why: String) {
+    private fun shut(resume: Boolean, navigate: String?, why: String, forcePlay: Boolean = false) {
         val r = screen ?: return
         val act = host?.get()
+        if (mini) {
+            mini = false
+            stopWatchingTwitch()
+            showTwitchSmall()
+        }
+        twitchSmall = null
+        theatre = null
+        twitchGone = false
         screen = null
         host = null
         main.removeCallbacks(watchdog)
@@ -303,7 +349,7 @@ object TwoStreams {
         runCatching { r.releaseAll() }.onFailure { log("TS release: $it") }
         runCatching { SideEmotes.clearPictures() }
         runCatching { (r.parent as? ViewGroup)?.removeView(r) }
-        releaseTwitch(resume && !away)
+        releaseTwitch(resume && !away, forcePlay)
         if (navigate != null && act != null && !away) runCatching {
             act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("twitch://stream/$navigate")).setPackage(act.packageName))
         }.onFailure { log("TS open in Twitch failed: $it") }
@@ -363,7 +409,285 @@ object TwoStreams {
         override fun detached(root: TwoStreamsRoot) {
             if (screen === root) shut(resume = false, navigate = null, why = "the window went away")
         }
+        override fun minimize() = shrink("pulled down")
+        override fun expand() = grow("the small box was tapped")
+        override fun closeMini() = closeFromBox()
     }
+
+    // ---- the small box ----
+
+    /**
+     * Shrink into the small box. Twitch's own player is asked to shrink the way a pull down on it
+     * would, so its screen with the tabs comes back around the box; its small player is hidden
+     * under ours and stays paused.
+     */
+    private fun shrink(why: String) {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { shrink(why) }; return }
+        val r = screen ?: return
+        val a = host?.get() ?: return
+        if (mini || a.isInPictureInPictureMode) return
+        closePicker()
+        hideKeyboard(a)
+        FiltersPanel.closeFor(null)
+        r.closeMenus()
+        r.closeSheet()
+        mini = true
+        miniAt = SystemClock.uptimeMillis()
+        twitchShrank = false
+        gaveUpHiding = false
+        smallSince = 0L
+        bigSince = 0L
+        draggedTo = -1
+        lastAt.setEmpty()
+        val t = findTheatre(a)
+        theatre = t?.let { WeakReference(it) }
+        val part = t?.let { playerPart(it) }
+        twitchSmall = part?.let { WeakReference(it) }
+        twitchSmallWas = part?.alpha ?: 1f
+        if (t != null) {
+            val asked = callLambda(t, "getOnDragToMinimize")
+            // Hidden at once, so it does not shrink in sight under ours.
+            part?.alpha = 0f
+            log("TS small box: Twitch's player ${if (asked) "asked to shrink" else "could not be asked to shrink"}")
+        } else log("TS small box: Twitch's player screen not found, it stays as it is under the box")
+        unregisterBack(a)
+        showSiblings()
+        r.setMini(true)
+        watchTwitch(a)
+        log("TS small box: $why")
+    }
+
+    /** The small box grows back to the full screen, and Twitch's own player goes back to its full size under it. */
+    private fun grow(why: String) {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { grow(why) }; return }
+        val r = screen ?: return
+        val a = host?.get() ?: return
+        if (!mini) return
+        mini = false
+        stopWatchingTwitch()
+        val t = theatre?.get()
+        showTwitchSmall()
+        twitchSmall = null
+        if (t != null && t.isAttachedToWindow && isSmall(t)) {
+            val ok = pressTwitch(t, "minimized_overlay_expand")
+            log("TS Twitch's small player ${if (ok) "made big again" else "could not be made big again"}")
+        }
+        theatre = null
+        r.setTwitchBox(null)
+        r.setMini(false)
+        (a.window?.decorView as? ViewGroup)?.let { hideSiblings(it, r) }
+        registerBack(a)
+        r.requestFocus()
+        holdTwitch()
+        main.postDelayed(holdNow, 500)
+        log("TS full screen again: $why")
+    }
+
+    /** The small box's cross: both streams close, and so does Twitch's own small player hidden under it. */
+    private fun closeFromBox() {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { closeFromBox() }; return }
+        val t = theatre?.get()
+        shut(resume = false, navigate = null, why = "closed from the small box")
+        if (t == null || !t.isAttachedToWindow || !isSmall(t)) return
+        val ok = pressTwitch(t, "minimized_overlay_close")
+        log("TS Twitch's small player ${if (ok) "closed" else "could not be closed"}")
+    }
+
+    /**
+     * Presses one of the buttons on Twitch's small player. Its own tap only shows those buttons,
+     * so they are pressed directly; they work whether they are on show or not. The button is a
+     * wrapper whose inner view carries the click.
+     */
+    private fun pressTwitch(t: View, name: String): Boolean {
+        val id = Res.id(t.context, name)
+        val b = (if (id != 0) t.findViewById<View>(id) else null) ?: return false
+        val target = clickable(b) ?: return false
+        return runCatching { target.performClick() }.onFailure { log("TS Twitch's $name: $it") }.getOrDefault(false)
+    }
+
+    private fun clickable(v: View): View? {
+        if (v.hasOnClickListeners()) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) clickable(v.getChildAt(i))?.let { return it }
+        return null
+    }
+
+    /**
+     * Twitch's draggable player screen that is on show at full size, else any shown one. The class
+     * name and the getters used on it are the same in every supported Twitch version.
+     */
+    private fun findTheatre(a: Activity): View? {
+        val decor = a.window?.decorView ?: return null
+        val all = ArrayList<View>()
+        collectTheatres(decor, all)
+        return all.firstOrNull { t -> playerPart(t)?.let { it.isShown && !isSmall(t) } == true } ?: all.firstOrNull()
+    }
+
+    private fun collectTheatres(v: View, out: MutableList<View>) {
+        if (v is TwoStreamsRoot) return
+        if (v.javaClass.name == THEATRE && v.isShown) { out.add(v); return }
+        if (v is ViewGroup) for (i in 0 until v.childCount) collectTheatres(v.getChildAt(i), out)
+    }
+
+    /** The part of the theatre that shrinks into Twitch's small player. */
+    private fun playerPart(t: View): View? {
+        val id = Res.id(t.context, "draggable_layout")
+        return (if (id != 0) t.findViewById<View>(id) else null) ?: (t as? ViewGroup)?.takeIf { it.childCount > 0 }?.getChildAt(0)
+    }
+
+    /** Twitch's player sits small in a corner rather than filling its screen. */
+    private fun isSmall(t: View): Boolean {
+        val p = playerPart(t) ?: return false
+        val w = p.width * p.scaleX
+        val h = p.height * p.scaleY
+        return w > 0f && t.width > 0 && w < t.width * 0.7f && h < t.height * 0.7f
+    }
+
+    /** Calls a Twitch callback held by the theatre (a no-argument lambda), true when there was one. */
+    private fun callLambda(t: View, getter: String): Boolean = runCatching {
+        val f = t.javaClass.getMethod(getter).invoke(t) ?: return false
+        f.javaClass.getMethod("invoke").apply { isAccessible = true }.invoke(f)
+        true
+    }.onFailure { log("TS Twitch's $getter: $it") }.getOrDefault(false)
+
+    private fun showTwitchSmall() {
+        val p = twitchSmall?.get() ?: return
+        if (p.alpha == 0f) p.alpha = twitchSmallWas
+    }
+
+    /** Every frame while the box is small, Twitch's player is checked on (see [checkTwitch]). */
+    private val twitchWatch = ViewTreeObserver.OnPreDrawListener {
+        runCatching { checkTwitch() }.onFailure { log("TS small box check: $it") }
+        true
+    }
+
+    private fun watchTwitch(a: Activity) {
+        stopWatchingTwitch()
+        val vto = a.window?.decorView?.viewTreeObserver ?: return
+        vto.addOnPreDrawListener(twitchWatch)
+        watchedTree = WeakReference(vto)
+    }
+
+    private fun stopWatchingTwitch() {
+        watchedTree?.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(twitchWatch)
+        host?.get()?.window?.peekDecorView()?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnPreDrawListener(twitchWatch)
+        watchedTree = null
+    }
+
+    /**
+     * While the box is small: Twitch's small player stays hidden and the box lines up with it. When
+     * it grows again by itself, a stream was opened in Twitch: that one takes over, as it would from
+     * Twitch's own small player, and the box closes. When it never shrinks, it is shown again.
+     */
+    private fun checkTwitch() {
+        if (!mini) return
+        val r = screen ?: return
+        val t = theatre?.get()
+        if (t == null || !t.isAttachedToWindow) {
+            if (theatre != null) {
+                theatre = null
+                twitchSmall = null
+                twitchGone = true
+                r.setTwitchBox(null)
+                log("TS small box: Twitch's player screen went away")
+            }
+            // A new player screen at full size: a stream was opened in Twitch. Looked for twice a
+            // second at most, as it walks the whole window.
+            val now = SystemClock.uptimeMillis()
+            if (now - lookedAt < 500) return
+            lookedAt = now
+            val a = host?.get() ?: return
+            val big = findTheatre(a)?.takeIf { !isSmall(it) && playerPart(it)?.isShown == true }
+            if (big != null) main.post { if (mini) shut(resume = false, navigate = null, why = "Twitch opened another stream") }
+            return
+        }
+        val part = twitchSmall?.get() ?: return
+        val now = SystemClock.uptimeMillis()
+        if (isSmall(t)) {
+            bigSince = 0L
+            if (!gaveUpHiding && part.alpha != 0f) part.alpha = 0f
+            // Twitch's shrinking jumps between sizes for a few frames, so it only counts as small
+            // once it has stayed small for a moment.
+            part.getLocationInWindow(winLoc)
+            val at = Rect(winLoc[0], winLoc[1], winLoc[0] + part.width, winLoc[1] + part.height)
+            if (at != lastAt) { lastAt.set(at); if (!twitchShrank) smallSince = now }
+            if (smallSince == 0L) smallSince = now
+            if (!twitchShrank && now - smallSince >= SETTLE_MS) twitchShrank = true
+            if (twitchShrank) {
+                r.setTwitchBox(Rect(winLoc[0], winLoc[1], winLoc[0] + (part.width * part.scaleX).toInt(),
+                    winLoc[1] + (part.height * part.scaleY).toInt()))
+                followBox(t, part, r.boxCorner())
+            } else checkLater()
+        } else if (twitchShrank) {
+            // Growing again: shown at once, so Twitch's own animation is seen, and taken as a stream
+            // opened in Twitch once it stays big.
+            if (bigSince == 0L) {
+                bigSince = now
+                showTwitchSmall()
+                checkLater()
+            } else if (now - bigSince >= SETTLE_MS) {
+                main.post { if (mini) shut(resume = true, navigate = null, why = "Twitch opened a stream", forcePlay = true) }
+            } else checkLater()
+        } else {
+            smallSince = 0L
+            if (!gaveUpHiding && now - miniAt > SHRINK_WAIT_MS) {
+                gaveUpHiding = true
+                showTwitchSmall()
+                log("TS small box: Twitch's player did not shrink")
+            } else if (!gaveUpHiding) checkLater()
+        }
+    }
+
+    /** The corner Twitch's hidden small player was last dragged to, so each corner is tried once. */
+    private var draggedTo = -1
+
+    /**
+     * Twitch's hidden small player goes to the box's corner, so it stays covered and the rest of
+     * Twitch's screen can be tapped. It is moved by a short drag of its own, the way a finger moves
+     * it, so Twitch puts it in that corner itself and remembers it there.
+     */
+    private fun followBox(t: View, part: View, want: Int) {
+        val tl = IntArray(2).also { t.getLocationInWindow(it) }
+        part.getLocationInWindow(winLoc)
+        val pw = part.width * part.scaleX
+        val ph = part.height * part.scaleY
+        val sx = winLoc[0] - tl[0] + pw / 2f
+        val sy = winLoc[1] - tl[1] + ph / 2f
+        val have = (if (sx > t.width / 2f) 1 else 0) or (if (sy > t.height / 2f) 2 else 0)
+        if (have == want) { draggedTo = want; return }
+        if (draggedTo == want) return
+        draggedTo = want
+        val ex = if (want and 1 != 0) t.width - pw / 2f else pw / 2f
+        val ey = if (want and 2 != 0) t.height - ph / 2f else ph / 2f
+        val t0 = SystemClock.uptimeMillis()
+        fun send(at: Long, action: Int, x: Float, y: Float) {
+            val e = android.view.MotionEvent.obtain(t0, at, action, x, y, 0)
+            e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            runCatching { t.dispatchTouchEvent(e) }.onFailure { log("TS moving Twitch's small player: $it") }
+            e.recycle()
+        }
+        send(t0, android.view.MotionEvent.ACTION_DOWN, sx, sy)
+        val steps = 12
+        for (k in 1..steps) send(t0 + k * 16L, android.view.MotionEvent.ACTION_MOVE, sx + (ex - sx) * k / steps, sy + (ey - sy) * k / steps)
+        // Held still for a moment before letting go, so it is not taken as a throw.
+        for (k in 1..4) send(t0 + (steps + k) * 16L, android.view.MotionEvent.ACTION_MOVE, ex, ey)
+        send(t0 + (steps + 5) * 16L, android.view.MotionEvent.ACTION_UP, ex, ey)
+        log("TS Twitch's small player moved from corner $have to $want")
+    }
+
+    /** A check after a moment, for when nothing on screen changes in between to cause one. */
+    private val checkSoon = Runnable { runCatching { checkTwitch() } }
+
+    private fun checkLater() {
+        main.removeCallbacks(checkSoon)
+        main.postDelayed(checkSoon, SETTLE_MS)
+    }
+    private var smallSince = 0L
+    private var bigSince = 0L
+    /** Where Twitch's small player was last seen, to tell when it has stopped moving. */
+    private val lastAt = Rect()
+
+    private val winLoc = IntArray(2)
+    private var lookedAt = 0L
 
     // ---- Twitch's own player, held paused underneath ----
 
@@ -430,6 +754,7 @@ object TwoStreams {
         override fun run() {
             if (screen == null) return
             holdTwitch()
+            if (mini) runCatching { checkTwitch() }
             main.postDelayed(this, 1000)
         }
     }
@@ -444,7 +769,8 @@ object TwoStreams {
             if (OwnPlayers.isMine(me)) return
             val isHeld = synchronized(twitchLock) { holds.containsKey(me) }
             // A new player Twitch made while the screen is open is held as soon as it starts.
-            if (isHeld || twitchPlayer() === me) main.post(holdNow)
+            // With the small box up, a new player of Twitch's is one the viewer opened around it.
+            if (isHeld || (!mini && twitchPlayer() === me)) main.post(holdNow)
         }
     }
 
@@ -454,7 +780,7 @@ object TwoStreams {
      */
     private fun holdTwitch() {
         if (screen == null) return
-        val cur = twitchPlayer()
+        val cur = if (mini) null else twitchPlayer()
         synchronized(twitchLock) {
             // Just paused in this pass: it can still read as playing for a moment.
             var fresh: Any? = null
@@ -493,8 +819,8 @@ object TwoStreams {
      * Give every held player its sound back, and play Twitch's stream again when [play] and it was
      * playing when the screen opened.
      */
-    private fun releaseTwitch(play: Boolean) {
-        val wasPlaying = heldWasPlaying
+    private fun releaseTwitch(play: Boolean, force: Boolean = false) {
+        val wasPlaying = heldWasPlaying || force
         val last = lastHeld?.get()
         heldOnce = false
         heldWasPlaying = true
@@ -533,7 +859,7 @@ object TwoStreams {
                 val decor = a?.window?.decorView
                 val f = decor?.findFocus() as? EditText
                 when {
-                    screen == null -> {}
+                    screen == null || mini -> {}
                     a != null && decor?.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true -> hideKeyboard(a)
                     f != null && f.hasSelection() -> f.setSelection(f.selectionEnd)
                     screen?.closeSheet() == true -> {}
@@ -575,7 +901,7 @@ object TwoStreams {
 
     private val backHook = object : XC_MethodHook() {
         override fun beforeHookedMethod(p: MethodHookParam) {
-            if (screen == null || host?.get() !== p.thisObject) return
+            if (screen == null || mini || host?.get() !== p.thisObject) return
             if (screen?.closeSheet() != true) shut(resume = true, navigate = null, why = "back")
             p.result = null
         }
@@ -756,6 +1082,7 @@ object TwoStreams {
         val decor = root as? ViewGroup ?: return
         if (r.parent !== decor) return
         if (decor.getChildAt(decor.childCount - 1) !== r) r.bringToFront()
+        if (mini) { runCatching { checkTwitch() }; return }
         // A view Twitch added since the screen opened is kept away from screen readers and focus too.
         for (k in 0 until decor.childCount) {
             val v = decor.getChildAt(k)
@@ -965,6 +1292,8 @@ object TwoStreams {
      *   raid --ei i 0|1 --es login C         moves a pane as a raid to C would, without joining one
      *   picker [--ei replace 0|1]            the channel list, as the player button or a strip opens it
      *   swap --ei slot 0|1 --es login C      put channel C in place of a stream
+     *   small | big | closebox               shrink into the small box, grow back, or its close button
+     *   pinch --ei i 0|1 --ef scale S [--ef dx X --ef dy Y]   a two-finger pinch on that picture, then a move
      */
     fun dev(i: Intent) {
         if (Looper.myLooper() != Looper.getMainLooper()) { main.post { dev(i) }; return }
@@ -1013,14 +1342,18 @@ object TwoStreams {
                 if (screen == null || login == null || slot !in 0..1) log("TS dev swap: needs the screen open, --ei slot 0|1 and --es login")
                 else replaceStream(slot, login)
             }
-            else -> log("TS dev: unknown op '$op' (open, close, status, pip, sound, picker or swap)")
+            "small" -> shrink("asked from the computer")
+            "big" -> grow("asked from the computer")
+            "closebox" -> closeFromBox()
+            "pinch" -> screen?.devPinch(i.getIntExtra("i", 0), i.getFloatExtra("scale", 2f), i.getFloatExtra("dx", 0f), i.getFloatExtra("dy", 0f))
+            else -> log("TS dev: unknown op '$op' (open, close, status, pip, sound, picker, swap, small, big, pinch)")
         }
     }
 
     private fun status() {
         val r = screen
         val a = host?.get()
-        log("TS status: ${if (r == null) "closed" else "open on ${a?.javaClass?.simpleName}"}, " +
+        log("TS status: ${if (r == null) "closed" else "open on ${a?.javaClass?.simpleName}${if (mini) " as the small box" else ""}"}, " +
             "Twitch's channel ${twitchLogin ?: "-"}, Twitch's players held ${synchronized(twitchLock) { holds.size }} " +
             "(was playing: $heldWasPlaying, paused again $repauses times), sleeping $sleeping, " +
             "paused for background $pausedByStop, app stopped ${a?.let { stopped[it] } ?: "-"}, " +

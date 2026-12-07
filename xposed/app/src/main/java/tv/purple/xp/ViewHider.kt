@@ -368,6 +368,8 @@ object ViewHider {
     private fun covered(act: Activity, root: View): Boolean {
         if (!TwoStreams.isOpen()) return false
         runCatching { TwoStreams.attach(root) }
+        // The small box leaves Twitch's screen in use around it, so it gets its full passes.
+        if (TwoStreams.isMini()) return false
         val now = android.os.SystemClock.uptimeMillis()
         val wait = COVERED_PASS_MS - (now - lastCoveredPass)
         if (wait <= 0) { lastCoveredPass = now; return false }

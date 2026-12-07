@@ -97,6 +97,10 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         const val BANNER_POLL_MS = 30_000L
         const val BANNER_HYPE_MS = 10_000L
         const val BANNER_TURN_MS = 7_000L
+        /** The same switch the chat's Send obeys: blocks the share and logs it instead. */
+        const val KEY_DRY_RUN = "dev_send_dry_run"
+        /** Twitch's own limit for a chat message. */
+        const val RESUB_MAX = 500
         const val KEY_SEND_TIP = "dual_send_tip_dismissed"
         private var tipPane: java.lang.ref.WeakReference<DualChatPane>? = null
         /** How long one of our own lines waits for Twitch's answer before none is matched to it. */
@@ -329,6 +333,19 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
     }
+    /** Twitch's Share button, on a sub anniversary waiting to be shared. */
+    private val bannerAction = TextView(ctx).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(Color.WHITE)
+        isSingleLine = true
+        gravity = Gravity.CENTER
+        setPadding(dp(10f), dp(3f), dp(10f), dp(3f))
+        background = GradientDrawable().apply { setColor(PURPLE); cornerRadius = dp(4f).toFloat() }
+        text = I18n.t("Share")
+        visibility = View.GONE
+        setOnClickListener { currentBanner()?.takeIf { it.kind == DualBanners.Kind.RESUB }?.let { shareResub(it) } }
+    }
     private val bannerBar = object : LinearLayout(ctx) {
         val line = android.graphics.Paint().apply { color = PURPLE }
         var ratio: Float? = null
@@ -342,9 +359,15 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         setPadding(dp(10f), dp(3f), dp(2f), dp(3f))
         setBackgroundColor(FIELD)
         visibility = View.GONE
-        setOnClickListener { bannerOpen = !bannerOpen; showBanner() }
+        setOnClickListener {
+            val b = currentBanner()
+            if (b?.kind == DualBanners.Kind.RESUB) shareResub(b) else { bannerOpen = !bannerOpen; showBanner() }
+        }
         addView(bannerTag, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         addView(bannerText, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(bannerAction, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = dp(6f)
+        })
         addView(ImageView(ctx).apply {
             setImageDrawable(DualIcons.Close())
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -357,16 +380,20 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
 
     private fun visibleBanners() = banners.filter { it.id !in closedBanners }
 
+    private fun currentBanner(): DualBanners.Item? = visibleBanners().takeIf { it.isNotEmpty() }?.let { it[bannerAt.mod(it.size)] }
+
     private fun showBanner() {
         val list = visibleBanners()
         if (list.isEmpty() || compact) { bannerBar.visibility = View.GONE; return }
         val b = list[bannerAt.mod(list.size)]
         bannerTag.text = when (b.kind) {
+            DualBanners.Kind.RESUB -> I18n.t("Sub anniversary")
             DualBanners.Kind.HYPE -> I18n.t("Hype Train level ${b.level}")
             DualBanners.Kind.PINNED -> I18n.t("Pinned")
             DualBanners.Kind.DROPS -> I18n.t("Drops")
         }
-        bannerText.text = b.text
+        bannerText.text = if (b.kind == DualBanners.Kind.RESUB) I18n.t("It's your ${b.level} month sub anniversary!") else b.text
+        bannerAction.visibility = if (b.kind == DualBanners.Kind.RESUB) View.VISIBLE else View.GONE
         bannerText.maxLines = if (bannerOpen) 5 else 1
         bannerBar.ratio = b.progress
         bannerBar.visibility = View.VISIBLE
@@ -379,6 +406,71 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         closedBanners.add(list[bannerAt.mod(list.size)].id)
         bannerOpen = false
         showBanner()
+    }
+
+    /**
+     * Shares the viewer's sub anniversary in this chat, the way Twitch's own chat offers it: an
+     * optional message of their own (a gifted sub starts with Twitch's thank-you line), then Share.
+     * It goes out as the viewer's resub message, so nothing is sent until Share is pressed.
+     */
+    private fun shareResub(b: DualBanners.Item) {
+        val act = host() ?: return
+        val token = b.token ?: return
+        if (act.isFinishing || act.isDestroyed) return
+        hideKeyboard()
+        val builder = TBuilder(act, android.R.style.Theme_Material_Dialog_Alert)
+        val c = builder.context
+        val input = EditText(c).apply {
+            hint = I18n.t("Let $login know it's your anniversary!")
+            b.gifter?.let { setText(I18n.t("Thanks to @$it for my sub gift!")) }
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            maxLines = 4
+            filters = arrayOf(InputFilter.LengthFilter(RESUB_MAX))
+            imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        }
+        val box = FrameLayout(c).apply {
+            setPadding(dp(20f), dp(8f), dp(20f), 0)
+            addView(input, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        val dlg = builder.setTitle(I18n.t("It's your ${b.level} month sub anniversary!"))
+            .setView(box)
+            .setPositiveButton("Share", null)
+            .setNegativeButton("Cancel", null)
+            .create()
+        dlg.setOnShowListener {
+            dlg.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+                val text = input.text?.toString()?.trim().orEmpty()
+                runCatching { dlg.dismiss() }
+                sendResub(b, token, text)
+            }
+        }
+        runCatching { dlg.show() }.onFailure { log("DC sub anniversary dialog: $it") }
+    }
+
+    private fun sendResub(b: DualBanners.Item, token: String, text: String) {
+        if (Settings.get(KEY_DRY_RUN, false)) {
+            log("DC sub anniversary share in #$login blocked (dry run, nothing sent), ${text.length} characters")
+            toast(context, "Dry run: nothing was shared")
+            return
+        }
+        val app = context.applicationContext ?: context
+        Thread({
+            val raw = runCatching { EmoteRepo.gqlPost(EmoteRepo.authToken(app), DualBanners.shareBody(login, token, text.ifEmpty { null })) }.getOrNull()
+            val err = DualBanners.shareError(raw)
+            main.post {
+                if (err == null) {
+                    closedBanners.add(b.id)
+                    showBanner()
+                    toast(context, "Your sub anniversary was shared")
+                    log("DC sub anniversary shared in #$login")
+                } else {
+                    log("DC sub anniversary share in #$login failed: $err")
+                    toast(context, if (err.contains("integrity", ignoreCase = true))
+                        "Twitch wants a check this module can not do, share it in the Twitch app"
+                    else "There was an error sharing your sub anniversary.")
+                }
+            }
+        }, "ptv-dual-resub").apply { isDaemon = true }.start()
     }
 
     /** More than one banner: they take turns, unless one is opened to be read. */

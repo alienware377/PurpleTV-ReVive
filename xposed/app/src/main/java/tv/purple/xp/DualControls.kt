@@ -122,11 +122,20 @@ internal class DualControls(ctx: Context, private val onControl: (String, View) 
         if (on) keepUp()
     }
 
+    /** Kept out of sight while the player is too small for them (the small box, picture-in-picture). */
+    var tucked = false
+        set(v) {
+            if (field == v) return
+            field = v
+            if (v) main.removeCallbacks(hide)
+            parts()
+        }
+
     private fun parts() {
         val v = if (full) View.VISIBLE else View.INVISIBLE
         bar.visibility = v
         play.visibility = v
-        visibility = if (full || stats.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+        visibility = if (!tucked && (full || stats.visibility == View.VISIBLE)) View.VISIBLE else View.GONE
     }
 
     fun setPaused(paused: Boolean) {

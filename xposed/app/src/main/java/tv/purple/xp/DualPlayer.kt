@@ -14,6 +14,7 @@ import android.view.Gravity
 import android.view.Surface
 import android.view.TextureView
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -100,6 +101,9 @@ class DualPlayer(ctx: Context, val login: String, private val raidId: String? = 
 
     init {
         setBackgroundColor(Color.BLACK)
+        // A zoomed picture is cut off at the player's edge.
+        outlineProvider = ViewOutlineProvider.BOUNDS
+        clipToOutline = true
         video.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
                 if (released) return
@@ -556,6 +560,89 @@ class DualPlayer(ctx: Context, val login: String, private val raidId: String? = 
             SystemClock.uptimeMillis() - lastFetch >= OFFLINE_CHECK_MS) main.post(tick)
     }
 
+    // --- zoom ---
+
+    /** How far the picture is pinched in, 1 for the whole picture. */
+    private var zoom = 1f
+    /** How far the zoomed picture's middle sits from the player's middle, in pixels. */
+    private var panX = 0f
+    private var panY = 0f
+
+    /**
+     * True while the player is too small for zoom and controls: the small box or picture-in-picture.
+     * The whole picture shows then, and the zoom comes back when the player is big again.
+     */
+    var small = false
+        set(v) {
+            if (field == v) return
+            field = v
+            if (v) controls.showing(false)
+            controls.tucked = v
+            // A paused stream keeps its play button in sight once the player is big again.
+            if (!v && paused) controls.showing(true)
+            applyZoom()
+        }
+
+    val zoomed: Boolean get() = zoom > 1f
+
+    val zoomLevel: Float get() = zoom
+
+    /** Zoom by [f], keeping the point under the fingers ([fx], [fy] in this view) where it is. */
+    fun zoomBy(f: Float, fx: Float, fy: Float) {
+        if (small || f <= 0f || width == 0) return
+        val nz = (zoom * f).coerceIn(1f, MAX_ZOOM)
+        val k = nz / zoom
+        val cx = width / 2f + panX
+        val cy = height / 2f + panY
+        panX = fx + (cx - fx) * k - width / 2f
+        panY = fy + (cy - fy) * k - height / 2f
+        zoom = nz
+        applyZoom()
+    }
+
+    /** Move the zoomed picture with the finger; it never leaves its own edge behind. */
+    fun panBy(dx: Float, dy: Float) {
+        if (small || !zoomed) return
+        panX += dx
+        panY += dy
+        applyZoom()
+    }
+
+    /** A pinch let go close to the whole picture goes all the way back to it. */
+    fun settleZoom() {
+        if (zoom < SNAP_ZOOM) resetZoom()
+    }
+
+    fun resetZoom() {
+        zoom = 1f
+        panX = 0f
+        panY = 0f
+        applyZoom()
+    }
+
+    private fun applyZoom() {
+        val vw = video.width.toFloat()
+        val vh = video.height.toFloat()
+        val z = if (small) 1f else zoom
+        val mx = maxOf(0f, (vw * z - width) / 2f)
+        val my = maxOf(0f, (vh * z - height) / 2f)
+        if (!small) {
+            panX = panX.coerceIn(-mx, mx)
+            panY = panY.coerceIn(-my, my)
+        }
+        video.pivotX = vw / 2f
+        video.pivotY = vh / 2f
+        video.scaleX = z
+        video.scaleY = z
+        video.translationX = if (small) 0f else panX
+        video.translationY = if (small) 0f else panY
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        if (changed || zoomed) applyZoom()
+    }
+
     // --- letterbox ---
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -633,6 +720,9 @@ class DualPlayer(ctx: Context, val login: String, private val raidId: String? = 
         private const val OFFLINE_CHECK_MS = 60_000L
         private const val META_MS = 120_000L
         private const val LONG_PAUSE_MS = 60_000L
+        private const val MAX_ZOOM = 4f
+        /** Let go below this and the zoom goes back to the whole picture. */
+        private const val SNAP_ZOOM = 1.08f
         private val BOOL = Boolean::class.javaPrimitiveType!!
         private val INT = Int::class.javaPrimitiveType!!
         private val QUERY = Regex("\\?\\S*")
