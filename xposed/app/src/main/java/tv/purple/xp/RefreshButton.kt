@@ -61,6 +61,10 @@ object RefreshButton {
                 // The two-streams screen loads its own players. They must never become the stream
                 // Twitch shows, or liveLogin() would name the second channel even after it closes.
                 if (OwnPlayers.isMine(p.thisObject)) return
+                // A stream's recording, handed to Twitch's player to go back in time: the live
+                // address stays the one to come back to.
+                if (LiveRewind.loading) return
+                if (p.method.name == "load") LiveRewind.twitchLoaded(p.thisObject)
                 val a0 = p.args.getOrNull(0) ?: return
                 val uri = when (a0) {
                     is Uri -> a0
@@ -111,6 +115,7 @@ object RefreshButton {
                 if (player?.get() === me) { player = null; lastLoad = null }
                 endClip(me)
                 PlayerStats.forget(me)
+                LiveRewind.forget(me)
             }
         }).size
         log("RB hooks: $n, titles: $titles, clips: $clips, release: $r")
@@ -188,6 +193,21 @@ object RefreshButton {
     fun lastLiveUri(): String? {
         val u = lastUri ?: return null
         return if (u.path?.contains("/api/channel/hls/") == true) u.toString() else null
+    }
+
+    /**
+     * Twitch's player [pl] gets the live address it last loaded again, when that address is still
+     * fresh enough to play. False when it is not, and the stream has to be opened anew.
+     */
+    fun reloadLive(pl: Any): Boolean {
+        val load = lastLoad ?: return false
+        val c = cls ?: return false
+        if (SystemClock.uptimeMillis() - loadedAt >= FRESH_MS) return false
+        return runCatching {
+            val m = c.methods.first { it.name == "load" && it.parameterTypes.size == 1 && it.parameterTypes[0].isInstance(load) }
+            m.invoke(pl, load)
+            c.getMethod("play").invoke(pl)
+        }.onFailure { log("RB live again failed: $it") }.isSuccess
     }
 
     private fun refresh(v: View) {

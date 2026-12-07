@@ -54,6 +54,7 @@ Both brought 7TV, BetterTTV and FrankerFaceZ emotes to Twitch on Android, and bt
 | **Player gestures** | In the landscape player, swipe up or down on the left half for brightness and on the right half for volume. |
 | **Sleep timer** | A crescent moon button in the player controls (purple while a timer runs). Pick 15 minutes to 2 hours, or any time in hours and minutes; when time is up it closes Twitch like PurpleTV did, or only pauses the stream if you prefer. |
 | **VOD seek amounts** | Choose how far the VOD forward and back buttons jump, from 5 seconds to 2 minutes. |
+| **Go back in live streams** | A bar in the live player's controls goes back to any moment since the stream began, with a 30 seconds back button and LIVE to come back, like on Twitch's website. The chat stays live. Twitch offers it on Affiliate and Partner channels to viewers with Turbo or an ad-free subscription to the channel. |
 | **Live refresh button** | A reload button in the live player controls for a stream that froze or fell behind (on by default). |
 | **Clip and save** | A button in the live player makes a Twitch clip of the last moments and saves it as a video in Movies/PurpleTV on your phone. The clip is a normal Twitch clip, so it also shows on the channel. |
 | **Player stats** | A button in the player controls that shows quality, bitrate, frame rate, how far behind live you are, the buffer, the network estimate and dropped frames over the video. |

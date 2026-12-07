@@ -112,6 +112,7 @@ object DevBridge {
     private const val ACTION_TR = "tv.purple.xp.DEV_TR"
     private const val ACTION_BADGE = "tv.purple.xp.DEV_BADGE"
     private const val ACTION_DUAL = "tv.purple.xp.DEV_DUAL"
+    private const val ACTION_REWIND = "tv.purple.xp.DEV_REWIND"
     private const val ACTION_WEB = "tv.purple.xp.DEV_WEB"
 
     /** The activity on screen, so a probe can look at its views. */
@@ -151,6 +152,7 @@ object DevBridge {
                         ACTION_TR -> translateTest(app, i)
                         ACTION_BADGE -> BadgeInfo.dev(i)
                         ACTION_DUAL -> TwoStreams.dev(i)
+                        ACTION_REWIND -> LiveRewind.dev(i, ctx)
                         ACTION_WEB -> PortalEmotes.dev(i)
                         ACTION_VIEW -> view(i.getStringExtra("re").orEmpty(), i.getBooleanExtra("click", false), i.getStringExtra("text"))
                         ACTION_FIND -> find(i.getStringExtra("re").orEmpty(), i.getBooleanExtra("click", false),
@@ -165,7 +167,7 @@ object DevBridge {
             addAction(ACTION_ADVOL)
             addAction(ACTION_PBYP); addAction(ACTION_CAPTION); addAction(ACTION_STT); addAction(ACTION_TTS)
             addAction(ACTION_CLIP); addAction(ACTION_STATS)
-            addAction(ACTION_ANIM); addAction(ACTION_TR); addAction(ACTION_BADGE); addAction(ACTION_DUAL); addAction(ACTION_WEB)
+            addAction(ACTION_ANIM); addAction(ACTION_TR); addAction(ACTION_BADGE); addAction(ACTION_DUAL); addAction(ACTION_WEB); addAction(ACTION_REWIND)
         }
         (app as? android.app.Application)?.registerActivityLifecycleCallbacks(
             object : android.app.Application.ActivityLifecycleCallbacks {

@@ -399,6 +399,7 @@ object ViewHider {
         timed("sleep") { runCatching { SleepTimer.attach(root) }.onFailure { log("sleep timer: $it") } }
         timed("filters") { runCatching { VideoFilters.attach(root) }.onFailure { log("video filters: $it") } }
         timed("refresh") { runCatching { RefreshButton.attach(root) }.onFailure { log("refresh button: $it") } }
+        timed("rewind") { runCatching { LiveRewind.attach(root) }.onFailure { log("rewind bar: $it") } }
         timed("clip") { runCatching { ClipSave.attach(root) }.onFailure { log("clip button: $it") } }
         timed("pinned") { runCatching { PinnedChat.apply(root) }.onFailure { log("pinned chat: $it") } }
         timed("seek") { runCatching { VodSeek.attach(root) }.onFailure { log("vod seek: $it") } }

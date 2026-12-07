@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.alienware377.purpletvrevive"
         minSdk = 26
         targetSdk = 36
-        versionCode = 38
-        versionName = "1.8.4-twitch31.7.0"
+        versionCode = 39
+        versionName = "1.8.5-twitch31.7.0"
     }
 
     testOptions {

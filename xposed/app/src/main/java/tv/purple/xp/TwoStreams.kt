@@ -534,12 +534,15 @@ object TwoStreams {
         return (if (id != 0) t.findViewById<View>(id) else null) ?: (t as? ViewGroup)?.takeIf { it.childCount > 0 }?.getChildAt(0)
     }
 
-    /** Twitch's player sits small in a corner rather than filling its screen. */
+    /**
+     * Twitch's player sits small in a corner rather than filling its screen. Told by its area: on a
+     * phone held upright the small player is nearly as wide as the screen, but far from as tall.
+     */
     private fun isSmall(t: View): Boolean {
         val p = playerPart(t) ?: return false
         val w = p.width * p.scaleX
         val h = p.height * p.scaleY
-        return w > 0f && t.width > 0 && w < t.width * 0.7f && h < t.height * 0.7f
+        return w > 0f && h > 0f && t.width > 0 && t.height > 0 && w * h < t.width.toFloat() * t.height * 0.4f
     }
 
     /** Calls a Twitch callback held by the theatre (a no-argument lambda), true when there was one. */
