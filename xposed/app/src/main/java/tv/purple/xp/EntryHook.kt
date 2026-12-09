@@ -100,6 +100,7 @@ class EntryHook : de.robv.android.xposed.IXposedHookLoadPackage {
         runCatching { Pronouns.loadAsync() }.onFailure { log("pronoun wire failed: $it") }
         runCatching { PushFix.install() }.onFailure { log("push fix failed: $it") }
         runCatching { EmoteHooks.install(lpparam) }.onFailure { log("emote hooks failed: $it") }
+        runCatching { StaleEmoteFix.install(lpparam) }.onFailure { log("stale emote fix failed: $it") }
         runCatching { Channels.install(lpparam) }.onFailure { log("channel probe failed: $it") }
         runCatching { ScreenChannels.install(lpparam) }.onFailure { log("screen channels failed: $it") }
         runCatching { PortalEmotes.install() }.onFailure { log("portal emotes failed: $it") }
