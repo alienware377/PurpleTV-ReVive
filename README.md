@@ -13,7 +13,7 @@ If you have ever wanted BetterTTV, FrankerFaceZ and 7TV emotes to actually rende
 
 ## Looking for PurpleTV or bttv-android?
 
-Both brought 7TV, BetterTTV and FrankerFaceZ emotes to Twitch on Android, and bttv-android has stopped updating. PurpleTV ReVive picks up their chat features for today's Twitch app. It works as a module for the official app, so your Twitch login stays as it is, and there is a ready-to-install patched APK if you do not use LSPosed.
+Both brought 7TV, BetterTTV and FrankerFaceZ emotes to Twitch on Android, and both have stopped updating more than a year ago. PurpleTV ReVive picks up their chat features for today's Twitch app. It works as a module for the official app, so your Twitch login stays as it is, and there is a ready-to-install patched APK if you do not use LSPosed.
 
 ## Features
 
