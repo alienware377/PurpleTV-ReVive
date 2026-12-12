@@ -92,7 +92,6 @@
 "Captions downloads: licences and source": "자막 다운로드: 라이선스 및 소스",
 "Captions during ad breaks": "광고 중 자막",
 "Captions files deleted": "자막 파일을 삭제했어요",
-"Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on this phone (needs the speech-to-text downloads under Player, During ad breaks, for the stream language below)": "라이브 방송에 자막을 표시해요. 방송에서 자막을 보내면 그걸 쓰고, 아니면 이 휴대폰에서 음성을 텍스트로 바꿔요(아래 방송 언어에 맞는 음성 인식 다운로드가 필요해요. 플레이어 › 광고 중에 있어요)",
 "Captions paused: the phone is low on memory": "자막 일시 중지됨: 휴대폰 메모리가 부족합니다",
 "Captions paused: the phone is too hot": "자막 일시 중지됨: 휴대폰이 너무 뜨겁습니다",
 "Captions show here": "여기에 자막이 표시돼요",
@@ -544,7 +543,6 @@
 "The full licence texts of the engine and the English speech model, and where their source is": "엔진과 영어 음성 모델의 라이선스 전문과 소스 위치",
 "The language chat and live captions are translated into": "채팅과 실시간 자막을 번역할 언어",
 "The language of PurpleTV's own menus and messages. Twitch's own text follows the phone": "PurpleTV 메뉴와 메시지의 언어예요. Twitch 자체 텍스트는 휴대폰 설정을 따라요",
-"The language the streamer speaks, so speech-to-text uses the speech model for it. Each language's model is its own download, under Player, During ad breaks. Japanese, Filipino, Lithuanian, English (Twitch slang) and the all-languages model hear a whole sentence at a time, so their captions come a moment later. Auto uses the language each channel is set to on Twitch. With the all-languages model downloaded, it also listens to the first few sentences to check, then uses that language's own model, or the all-languages model told that language when there is none": "스트리머가 말하는 언어예요. 음성 인식이 이 언어의 음성 모델을 써요. 모델은 언어마다 따로 다운로드하며, 플레이어 › 광고 중에 있어요. 일본어, 필리핀어, 리투아니아어, 영어(Twitch 슬랭)와 모든 언어 모델은 한 문장씩 들어서 자막이 조금 늦게 나와요. 자동은 각 채널이 Twitch에 설정한 언어를 써요. 모든 언어 모델을 다운로드했다면 처음 몇 문장을 들어 확인한 뒤 그 언어 전용 모델을 쓰고, 전용 모델이 없으면 그 언어로 맞춘 모든 언어 모델을 써요",
 "The licence of the Kroko speech models": "Kroko 음성 모델의 라이선스",
 "The licence texts and source of GigaAM": "GigaAM의 라이선스 문서와 소스",
 "The licence texts and source of Whisper base": "Whisper base의 라이선스 문서와 소스",
@@ -580,8 +578,6 @@
 "Tint chat rows containing a word, or sent by a given user": "특정 단어가 들어 있거나 특정 사용자가 보낸 채팅 줄에 색을 입혀요",
 "Tint the whole chat row when someone @mentions your account": "누군가 내 계정을 @멘션하면 그 채팅 줄 전체에 색을 입혀요",
 "Tips will show again": "팁이 다시 표시돼요",
-"To get captions, go to Twitch Settings > PurpleTV > Player and tap Download captions engine, then Download speech model": "자막을 쓰려면: Twitch 설정 > PurpleTV > 플레이어에서 '자막 엔진 다운로드', '음성 모델 다운로드' 순서로 누르세요",
-"To get captions, go to Twitch Settings > PurpleTV > Player and tap Download speech model": "자막을 쓰려면: Twitch 설정 > PurpleTV > 플레이어에서 '음성 모델 다운로드' 항목을 누르세요",
 "Tone range": "톤 범위",
 "Too many cheers, wait a moment": "응원이 너무 많습니다. 잠시 기다려 주세요",
 "Translate chat": "채팅 번역",
@@ -651,7 +647,6 @@
 "When a moderator clears chat, keep the messages on your screen. Timeouts and bans of single users still work": "모더레이터가 채팅을 지워도 내 화면의 메시지는 남겨 둬요. 개별 사용자의 타임아웃과 차단은 그대로 적용돼요",
 "When a video or clip ends, don't play the next one by itself. The Up next card stays so you can still tap it": "동영상이나 클립이 끝나도 다음 것을 자동으로 재생하지 않아요. '다음 동영상' 카드는 남아 있어서 탭할 수 있어요",
 "When an ad break of 15 seconds or more ends, a short recap in chat: what the streamer said (when captions were on for the live picture) and what chat did": "15초 이상의 광고가 끝나면 채팅에 짧은 요약을 보여 줘요: 스트리머가 한 말(라이브 화면 자막이 켜져 있었을 때)과 채팅 분위기",
-"When the stream has no captions of its own, make them on this phone from the live picture's sound. Nothing is sent anywhere. Needs the two downloads below": "방송에 자체 자막이 없으면 라이브 화면 소리로 이 휴대폰에서 자막을 만들어요. 어디로도 보내지 않아요. 아래 두 가지 다운로드가 필요해요",
 "Whisper by OpenAI, MIT": "Whisper(OpenAI, MIT)",
 "Whole sentence speech models: licences and source": "문장 단위 음성 모델: 라이선스 및 소스",
 "Whole word or emote": "단어 또는 이모티콘 전체",
@@ -681,7 +676,14 @@
 "no player": "플레이어 없음",
 "no session yet": "아직 세션 없음",
 "none yet": "아직 없음",
-"switched off": "꺼짐"
+"switched off": "꺼짐",
+"Captions & translation": "자막 및 번역",
+"Speech to text": "음성 인식",
+"Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on this phone (needs the speech-to-text downloads below, for the stream language)": "라이브 방송에 자막을 표시해요. 방송에서 자막을 보내면 그걸 쓰고, 아니면 이 휴대폰에서 음성을 텍스트로 바꿔요(아래 방송 언어에 맞는 음성 인식 다운로드가 필요해요. 아래 음성 인식에 있어요)",
+"When the stream has no captions of its own, make them on this phone from the live picture's sound. Nothing is sent anywhere. Needs the two downloads above": "방송에 자체 자막이 없으면 라이브 화면 소리로 이 휴대폰에서 자막을 만들어요. 어디로도 보내지 않아요. 위의 두 가지 다운로드가 필요해요",
+"The language the streamer speaks, so speech-to-text uses the speech model for it. Each language's model is its own download, under Speech to text below. Japanese, Filipino, Lithuanian, English (Twitch slang) and the all-languages model hear a whole sentence at a time, so their captions come a moment later. Auto uses the language each channel is set to on Twitch. With the all-languages model downloaded, it also listens to the first few sentences to check, then uses that language's own model, or the all-languages model told that language when there is none": "스트리머가 말하는 언어예요. 음성 인식이 이 언어의 음성 모델을 써요. 모델은 언어마다 따로 다운로드하며, 아래 음성 인식에 있어요. 일본어, 필리핀어, 리투아니아어, 영어(Twitch 슬랭)와 모든 언어 모델은 한 문장씩 들어서 자막이 조금 늦게 나와요. 자동은 각 채널이 Twitch에 설정한 언어를 써요. 모든 언어 모델을 다운로드했다면 처음 몇 문장을 들어 확인한 뒤 그 언어 전용 모델을 쓰고, 전용 모델이 없으면 그 언어로 맞춘 모든 언어 모델을 써요",
+"To get captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download captions engine, then Download speech model": "자막을 쓰려면: Twitch 설정 > PurpleTV > 자막 및 번역에서 '자막 엔진 다운로드', '음성 모델 다운로드' 순서로 누르세요",
+"To get captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model": "자막을 쓰려면: Twitch 설정 > PurpleTV > 자막 및 번역에서 '음성 모델 다운로드' 항목을 누르세요"
 },
 "templates": {
 "\n\nsherpa-onnx by k2-fsa (Apache-2.0) with ONNX Runtime (MIT); it includes espeak-ng (GPL-3.0). Licences and source: {0}": "\n\nsherpa-onnx(k2-fsa, Apache-2.0)와 ONNX Runtime(MIT). espeak-ng(GPL-3.0) 포함. 라이선스 및 소스: {0}",
@@ -732,7 +734,6 @@
 "Syncing with \"{0}\".\nLast synced: {1}\n\nChanges are saved a few seconds after you make them, and loaded when Twitch opens. Things like the PurpleTV on/off switch, update reminders and test switches stay on each device.": "'{0}' 파일과 동기화 중이에요.\n마지막 동기화: {1}\n\n변경 사항은 몇 초 뒤에 저장되고, Twitch를 열 때 불러와요. PurpleTV 켜기/끄기, 업데이트 알림, 테스트 스위치 같은 것은 기기마다 따로 유지돼요.",
 "The {0} is already downloaded and checked": "{0} 다운로드와 검사가 이미 끝났어요",
 "The {0} is already downloading": "{0} 다운로드가 이미 진행 중이에요",
-"To get {0} captions, go to Twitch Settings > PurpleTV > Player and tap Download speech model": "{0} 자막을 쓰려면: Twitch 설정 > PurpleTV > 플레이어에서 '음성 모델 다운로드' 항목을 누르세요",
 "Unpinned {0}": "{0} 고정 해제됨",
 "Updated \"{0}\"": "'{0}' 업데이트됨",
 "Uploaded by {0}": "업로드: {0}",
@@ -751,7 +752,6 @@
 "{0} changed, off": "{0}개 변경됨, 꺼짐",
 "{0} could not be used for sync. Pick the PurpleTV sync file again, or create a new one.": "{0} 파일은 동기화에 쓸 수 없어요. PurpleTV 동기화 파일을 다시 고르거나 새로 만드세요.",
 "{0} days": "{0}일",
-"{0} has its own speech model, which gives much better captions. To get it, go to Twitch Settings > PurpleTV > Player and tap Download speech model": "{0}에는 전용 음성 모델이 있어 자막이 훨씬 좋아져요. 받으려면: Twitch 설정 > PurpleTV > 플레이어에서 '음성 모델 다운로드' 항목을 누르세요",
 "{0} hours": "{0}시간",
 "{0} is already downloaded and checked": "{0} 다운로드와 검사가 이미 끝났어요",
 "{0} is not available in this chat": "이 채팅에서는 쓸 수 없어요: {0}",
@@ -766,6 +766,8 @@
 "{0}{1} Offline voices only. Classic voices like eSpeak NG or RHVoice can be installed from the Play Store or F-Droid, and show up here when you open this list again": "{0}{1} 오프라인 음성만 표시돼요. eSpeak NG나 RHVoice 같은 기본 음성은 Play 스토어나 F-Droid에서 설치할 수 있고, 이 목록을 다시 열면 여기에 나타나요",
 "{0}{1} Seen in chat lately: ${missed.joinToString(": "{0}{1} 최근 채팅에서 본 언어: ${missed.joinToString(",
 "★ Added {0} to favorites": "★ 즐겨찾기에 {0} 추가됨",
-"★ Favorited {0}": "★ {0} 즐겨찾기 등록됨"
+"★ Favorited {0}": "★ {0} 즐겨찾기 등록됨",
+"To get {0} captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model": "{0} 자막을 쓰려면: Twitch 설정 > PurpleTV > 자막 및 번역에서 '음성 모델 다운로드' 항목을 누르세요",
+"{0} has its own speech model, which gives much better captions. To get it, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model": "{0}에는 전용 음성 모델이 있어 자막이 훨씬 좋아져요. 받으려면: Twitch 설정 > PurpleTV > 자막 및 번역에서 '음성 모델 다운로드' 항목을 누르세요"
 }
 }

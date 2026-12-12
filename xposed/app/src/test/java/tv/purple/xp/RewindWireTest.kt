@@ -48,6 +48,16 @@ class RewindWireTest {
         assertNull(RewindWire.parseDvr("nope"))
     }
 
+    @Test fun theStreamsOwnRecordingWhenTheViewersIsMissing() {
+        assertEquals("77", RewindWire.parseDvr(reply(turbo = true, vod = null), "77")!!.vodId)
+        assertEquals("123", RewindWire.parseDvr(reply(turbo = true), "77")!!.vodId)
+        assertEquals("viewer", RewindWire.parseDvr(reply(vod = null), "77")!!.why)
+        val arch = { st: String -> """{"data":{"user":{"id":"9","stream":{"id":"s","archiveVideo":{"id":"77","status":"$st"}}}}}""" }
+        assertEquals("77", RewindWire.parseArchive(arch("RECORDING")))
+        assertNull(RewindWire.parseArchive(arch("RECORDED")))
+        assertNull(RewindWire.parseArchive("""{"data":{"user":{"id":"9","stream":null}}}"""))
+    }
+
     @Test fun recordingAddress() {
         val url = RewindWire.vodUrl("123", "{\"a\":1}", "abc", 5L, "mediaplayer")
         assertTrue(url.startsWith("https://usher.ttvnw.net/vod/123.m3u8?nauth=%7B%22a%22%3A1%7D&nauthsig=abc&player_backend=mediaplayer&cache_buster=5"))

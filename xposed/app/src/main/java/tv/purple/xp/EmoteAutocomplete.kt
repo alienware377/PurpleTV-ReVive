@@ -160,11 +160,36 @@ object EmoteAutocomplete {
 
     fun useBox(box: EditText?) { boxTarget = box?.let { java.lang.ref.WeakReference(it) } }
 
-    fun box(): EditText? = boxTarget?.get()
+    /** The message box another screen asked for, while it is still on screen. */
+    fun box(): EditText? {
+        val b = boxTarget?.get() ?: return null
+        if (b.isAttachedToWindow) return b
+        boxTarget = null
+        return null
+    }
+
+    /**
+     * The chat input to type into: the box another screen asked for, else the last chat input
+     * wired if it is still on screen, else any wired one that is. Twitch keeps older chat inputs
+     * alive (an earlier stream, a hidden layout), and the last one wired is not always the one
+     * showing.
+     */
+    fun target(): EditText? {
+        box()?.let { return it }
+        val last = lastInput?.get()
+        if (last != null && last.isAttachedToWindow && last.isShown) return last
+        val shown = WIRED.toList().firstOrNull { it.isAttachedToWindow && it.isShown }
+        if (shown != null) {
+            log("AC last chat input is off screen, typing into the one showing (id=${shown.id})")
+            lastInput = java.lang.ref.WeakReference(shown)
+            return shown
+        }
+        return last
+    }
 
     /** Insert "<name> " at the cursor of the current chat input (insert only, never sends). */
     fun insertEmote(name: String): Boolean {
-        val input = box() ?: lastInput?.get() ?: return false
+        val input = target() ?: return false
         return runCatching {
             val ed = input.text ?: return false
             val pos = input.selectionStart.coerceIn(0, ed.length)

@@ -916,8 +916,8 @@ object Stt {
         StreamLang.waiting() -> null
         SttPacks.downloading() -> "Captions start when the download is done"
         SttPacks.engineReady(ctx) -> StreamLang.missingNote()
-            ?: "To get captions, go to Twitch Settings > PurpleTV > Player and tap Download speech model"
-        else -> "To get captions, go to Twitch Settings > PurpleTV > Player and tap Download captions engine, then Download speech model"
+            ?: "To get captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model"
+        else -> "To get captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download captions engine, then Download speech model"
     }
 
     /** What the menu and the download message say while the hooks wait (see [maybeHook]). */
@@ -1460,8 +1460,6 @@ object Stt {
         ring?.let { it.clear(); it.gapNext = true }
         log("STT ${m.key} whole sentence model loaded in ${SystemClock.uptimeMillis() - t0} ms, threads $threads")
         registerWatchers(ctx)
-        // Auto with Whisper standing in for a language's own model: the caption box says so once.
-        runCatching { StreamLang.loaded(m) }
         return true
     }
 

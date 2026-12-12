@@ -339,8 +339,9 @@ object PurpleMenu {
     /**
      * The ad-break group at the end of the Player page. None of it blocks, shortens, mutes, covers
      * or resizes the ad: the ad plays in full and still counts for the streamer. These only make
-     * the wait easier. Declared above [PLAYER], which appends it: object properties are set up in
-     * the order they are written.
+     * the wait easier. Captions and read-aloud for ad breaks are on the Captions & translation
+     * page, with the speech-to-text downloads. Declared above [PLAYER], which appends it: object
+     * properties are set up in the order they are written.
      */
     private val ADS: List<Item> = listOf(
         Header("During ad breaks"),
@@ -353,39 +354,14 @@ object PurpleMenu {
         Toggle("Recap after ad breaks",
             "When an ad break of 15 seconds or more ends, a short recap in chat: what the streamer said (when captions were on for the live picture) and what chat did",
             BreakRecap.KEY, def = true, done = true),
-        Toggle("Captions during ad breaks",
-            "Show what the streamer says under that live picture. Twitch's own captions are used when the streamer sends them, " +
-                "otherwise speech-to-text below if you turn it on",
-            CaptionHub.KEY, def = true, done = true),
-        Toggle("Speech-to-text captions",
-            "When the stream has no captions of its own, make them on this phone from the live picture's sound. " +
-                "Nothing is sent anywhere. Needs the two downloads below",
-            Stt.KEY, def = false, done = true),
-        streamLanguage(),
-        Action("Download captions engine", { packSummary(it, model = false) },
-            { ctx, set -> downloadPack(ctx, model = false, set = set) }, live = true),
-        Action("Download speech model", { packSummary(it, model = true) },
-            { ctx, set -> downloadPack(ctx, model = true, set = set) }, live = true),
-        Custom("Delete downloaded captions files",
-            "Removes the captions engine and every speech model from this phone. You can download them again any time",
-            { confirmDeletePacks(it) }),
-        IntToggle("Read captions aloud",
-            "Read the captions out with an offline voice of this phone while the small live picture is shown during an ad. " +
-                "The ad keeps its own sound and volume",
-            ReadAloud.KEY, def = 0, done = true),
-        Action("Voice", { voiceSummary(it) }, { ctx, set -> pickVoice(ctx, set) }),
-        Slide("Read-aloud volume", "How loud the voice reads, in %",
-            ReadAloud.KEY_VOLUME, min = 10, max = 100, def = ReadAloud.DEF_VOLUME, step = 5, done = true),
-        Note("Captions and read-aloud only work when Twitch shows the small live picture during an ad. " +
-            "Ads that take over the whole player have no live sound to caption.")
     )
 
     /**
-     * The language the streamer speaks, which picks the speech model. On both the ad break and the
-     * translation page, since live captions users look for it there; both rows share one setting.
+     * The language the streamer speaks, which picks the speech model, for live captions and the
+     * ad break captions alike.
      */
     private fun streamLanguage() = Drop("Stream language",
-        "The language the streamer speaks, so speech-to-text uses the speech model for it. Each language's model is its own download, under Player, During ad breaks. " +
+        "The language the streamer speaks, so speech-to-text uses the speech model for it. Each language's model is its own download, under Speech to text below. " +
             "Japanese, Filipino, Lithuanian, English (Twitch slang) and the all-languages model hear a whole sentence at a time, so their captions come a moment later. " +
             "Auto uses the language each channel is set to on Twitch. With the all-languages model downloaded, it also listens to the first few sentences to check, " +
             "then uses that language's own model, or the all-languages model told that language when there is none",
@@ -397,7 +373,7 @@ object PurpleMenu {
             "Chat lines in another language get a small translation under them. Needs the download below",
             ChatTranslate.KEY, def = false, done = true),
         Toggle("Live captions",
-            "Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on this phone (needs the speech-to-text downloads under Player, During ad breaks, for the stream language below)",
+            "Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on this phone (needs the speech-to-text downloads below, for the stream language)",
             LiveCaptions.KEY, def = false, done = true),
         streamLanguage(),
         Toggle("Translate live captions",
@@ -433,7 +409,33 @@ object PurpleMenu {
         Note("Chat in other languages is translated through English, so it needs the \"into English\" part too; the download takes care of that. " +
             "That general part knows many languages but none of them really well. For the languages you see most in chat, " +
             "\"Languages chat is written in\" adds a model made just for that language, which translates much better (offline pack only). " +
-            "Machine translation of chat slang can be rough. " + Translator.credits().replace("\n", " "))
+            "Machine translation of chat slang can be rough. " + Translator.credits().replace("\n", " ")),
+        Header("Speech to text"),
+        Action("Download captions engine", { packSummary(it, model = false) },
+            { ctx, set -> downloadPack(ctx, model = false, set = set) }, live = true),
+        Action("Download speech model", { packSummary(it, model = true) },
+            { ctx, set -> downloadPack(ctx, model = true, set = set) }, live = true),
+        Custom("Delete downloaded captions files",
+            "Removes the captions engine and every speech model from this phone. You can download them again any time",
+            { confirmDeletePacks(it) }),
+        Header("During ad breaks"),
+        Toggle("Captions during ad breaks",
+            "Show what the streamer says under that live picture. Twitch's own captions are used when the streamer sends them, " +
+                "otherwise speech-to-text below if you turn it on",
+            CaptionHub.KEY, def = true, done = true),
+        Toggle("Speech-to-text captions",
+            "When the stream has no captions of its own, make them on this phone from the live picture's sound. " +
+                "Nothing is sent anywhere. Needs the two downloads above",
+            Stt.KEY, def = false, done = true),
+        IntToggle("Read captions aloud",
+            "Read the captions out with an offline voice of this phone while the small live picture is shown during an ad. " +
+                "The ad keeps its own sound and volume",
+            ReadAloud.KEY, def = 0, done = true),
+        Action("Voice", { voiceSummary(it) }, { ctx, set -> pickVoice(ctx, set) }),
+        Slide("Read-aloud volume", "How loud the voice reads, in %",
+            ReadAloud.KEY_VOLUME, min = 10, max = 100, def = ReadAloud.DEF_VOLUME, step = 5, done = true),
+        Note("Captions and read-aloud only work when Twitch shows the small live picture during an ad. " +
+            "Ads that take over the whole player have no live sound to caption.")
     )
 
     /** The row line for the per chat language downloads: what is there, what is downloading, what chat had lately. */
@@ -702,7 +704,7 @@ object PurpleMenu {
         MASTER,
         Sub("Third Party Services", items = THIRD_PARTY),
         Sub("Chat", items = CHAT),
-        Sub("Translation", items = TRANSLATE),
+        Sub("Captions & translation", items = TRANSLATE),
         Sub("Player", items = PLAYER),
         Sub("Gestures", items = GESTURES),
         Sub("View", items = VIEW),

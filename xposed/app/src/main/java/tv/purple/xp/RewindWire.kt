@@ -41,7 +41,30 @@ object RewindWire {
     data class Dvr(val vodId: String?, val channelId: String?, val streamStartMs: Long?, val why: String? = null,
                    val turbo: Boolean = false, val adFreeSub: Boolean = false)
 
-    fun parseDvr(json: String?): Dvr? {
+    /**
+     * The stream's own recording while it is still being made, asked for signed out. Twitch
+     * sometimes names no recording for a signed-in viewer (and fails the stream's recording for
+     * them too) on a channel that is saving one; it is the same video.
+     */
+    const val ARCHIVE_QUERY = "query StreamArchive(\$channelLogin: String!) { user(login: \$channelLogin) { id " +
+        "stream { id archiveVideo { id status } } } }"
+
+    fun archiveBody(login: String): String = JSONObject()
+        .put("operationName", "StreamArchive")
+        .put("query", ARCHIVE_QUERY)
+        .put("variables", JSONObject().put("channelLogin", login.trim().lowercase()))
+        .toString()
+
+    /** The recording's id while it is still being made, else null. */
+    fun parseArchive(json: String?): String? {
+        val a = json?.let { runCatching { JSONObject(it) }.getOrNull() }?.opt("data").let { it as? JSONObject }
+            ?.opt("user").let { it as? JSONObject }?.opt("stream").let { it as? JSONObject }
+            ?.opt("archiveVideo") as? JSONObject ?: return null
+        return if (str(a, "status") == "RECORDING") idOf(a, "id") else null
+    }
+
+    /** [archiveId]: the stream's own recording (see [ARCHIVE_QUERY]), used when the viewer's is missing. */
+    fun parseDvr(json: String?, archiveId: String? = null): Dvr? {
         val data = json?.let { runCatching { JSONObject(it) }.getOrNull() }?.opt("data") as? JSONObject ?: return null
         val user = data.opt("user") as? JSONObject ?: return Dvr(null, null, null, "recording")
         val channelId = idOf(user, "id")
@@ -49,6 +72,7 @@ object RewindWire {
             ?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
         val vod = (user.opt("channel") as? JSONObject)?.opt("self").let { it as? JSONObject }
             ?.opt("dvr").let { it as? JSONObject }?.let { idOf(it, "vodID") }
+            ?: archiveId
             ?: return Dvr(null, channelId, start, "recording")
         val roles = user.opt("roles") as? JSONObject
         if (roles?.opt("isAffiliate") != true && roles?.opt("isPartner") != true) return Dvr(null, channelId, start, "channel")

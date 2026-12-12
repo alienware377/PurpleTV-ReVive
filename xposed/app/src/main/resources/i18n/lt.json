@@ -92,7 +92,6 @@
 "Captions downloads: licences and source": "Subtitrų atsisiuntimai: licencijos ir šaltinis",
 "Captions during ad breaks": "Subtitrai per reklamos pertraukas",
 "Captions files deleted": "Subtitrų failai ištrinti",
-"Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on this phone (needs the speech-to-text downloads under Player, During ad breaks, for the stream language below)": "Subtitrai virš tiesioginių transliacijų: pačios transliacijos subtitrai, kai ji juos siunčia, kitaip šnekos atpažinimas šiame telefone (reikia šnekos atpažinimo atsisiuntimų skiltyje Grotuvas, Per reklamos pertraukas, žemiau nurodytai transliacijos kalbai)",
 "Captions paused: the phone is low on memory": "Subtitrai pristabdyti: telefonui trūksta atminties",
 "Captions paused: the phone is too hot": "Subtitrai pristabdyti: telefonas per karštas",
 "Captions show here": "Subtitrai rodomi čia",
@@ -544,7 +543,6 @@
 "The full licence texts of the engine and the English speech model, and where their source is": "Visi variklio ir anglų šnekos modelio licencijų tekstai ir kur yra jų šaltinis",
 "The language chat and live captions are translated into": "Kalba, į kurią verčiamas pokalbis ir tiesioginiai subtitrai",
 "The language of PurpleTV's own menus and messages. Twitch's own text follows the phone": "PurpleTV meniu ir pranešimų kalba. Pačios Twitch tekstai seka telefono kalbą",
-"The language the streamer speaks, so speech-to-text uses the speech model for it. Each language's model is its own download, under Player, During ad breaks. Japanese, Filipino, Lithuanian, English (Twitch slang) and the all-languages model hear a whole sentence at a time, so their captions come a moment later. Auto uses the language each channel is set to on Twitch. With the all-languages model downloaded, it also listens to the first few sentences to check, then uses that language's own model, or the all-languages model told that language when there is none": "Kalba, kuria kalba transliuotojas, kad šnekos atpažinimas naudotų jai skirtą šnekos modelį. Kiekvienos kalbos modelis atsisiunčiamas atskirai, skiltyje Grotuvas, Per reklamos pertraukas. Japonų, filipiniečių, lietuvių, anglų (Twitch slengo) ir visų kalbų modeliai girdi visą sakinį iš karto, todėl jų subtitrai pasirodo šiek tiek vėliau. Auto naudoja kalbą, nustatytą kiekvienam kanalui Twitch. Kai visų kalbų modelis atsisiųstas, Auto dar išklauso pirmuosius sakinius, kad patikrintų, tada naudoja tos kalbos modelį, o jei jo nėra, visų kalbų modelį, nustatytą tai kalbai",
 "The licence of the Kroko speech models": "Kroko šnekos modelių licencija",
 "The licence texts and source of GigaAM": "GigaAM licencijų tekstai ir šaltinis",
 "The licence texts and source of Whisper base": "Whisper base licencijų tekstai ir šaltinis",
@@ -580,8 +578,6 @@
 "Tint chat rows containing a word, or sent by a given user": "Nuspalvinti pokalbio eilutes su tam tikru žodžiu arba nuo tam tikro naudotojo",
 "Tint the whole chat row when someone @mentions your account": "Nuspalvinti visą pokalbio eilutę, kai kas nors @pamini tavo paskyrą",
 "Tips will show again": "Patarimai vėl bus rodomi",
-"To get captions, go to Twitch Settings > PurpleTV > Player and tap Download captions engine, then Download speech model": "Subtitrams: Twitch nustatymai > PurpleTV > Grotuvas, palieskite „Atsisiųsti subtitrų variklį“, tada „Atsisiųsti šnekos modelį“",
-"To get captions, go to Twitch Settings > PurpleTV > Player and tap Download speech model": "Subtitrams: Twitch nustatymai > PurpleTV > Grotuvas, tada palieskite „Atsisiųsti šnekos modelį“",
 "Tone range": "Tonų diapazonas",
 "Too many cheers, wait a moment": "Per daug cheer, palaukite akimirką",
 "Translate chat": "Versti pokalbį",
@@ -651,7 +647,6 @@
 "When a moderator clears chat, keep the messages on your screen. Timeouts and bans of single users still work": "Kai moderatorius išvalo pokalbį, žinutės lieka tavo ekrane. Pavienių naudotojų laikini draudimai ir užblokavimai vis tiek veikia",
 "When a video or clip ends, don't play the next one by itself. The Up next card stays so you can still tap it": "Kai vaizdo įrašas ar klipas baigiasi, nepaleisti kito savaime. Kortelė „Toliau“ lieka, tad vis tiek gali ją paliesti",
 "When an ad break of 15 seconds or more ends, a short recap in chat: what the streamer said (when captions were on for the live picture) and what chat did": "Kai baigiasi 15 sekundžių ar ilgesnė reklamos pertrauka, trumpa santrauka pokalbyje: ką sakė transliuotojas (jei tiesioginiam vaizdui buvo įjungti subtitrai) ir ką veikė pokalbis",
-"When the stream has no captions of its own, make them on this phone from the live picture's sound. Nothing is sent anywhere. Needs the two downloads below": "Kai transliacija neturi savų subtitrų, sukurk juos šiame telefone iš tiesioginio vaizdo garso. Niekas niekur nesiunčiama. Reikia dviejų atsisiuntimų žemiau",
 "Whisper by OpenAI, MIT": "Whisper iš OpenAI, MIT",
 "Whole sentence speech models: licences and source": "Viso sakinio šnekos modeliai: licencijos ir šaltinis",
 "Whole word or emote": "Visas žodis ar jaustukas",
@@ -681,7 +676,14 @@
 "no player": "nėra grotuvo",
 "no session yet": "dar nėra sesijos",
 "none yet": "kol kas nieko",
-"switched off": "išjungta"
+"switched off": "išjungta",
+"Captions & translation": "Subtitrai ir vertimas",
+"Speech to text": "Šnekos atpažinimas",
+"Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on this phone (needs the speech-to-text downloads below, for the stream language)": "Subtitrai virš tiesioginių transliacijų: pačios transliacijos subtitrai, kai ji juos siunčia, kitaip šnekos atpažinimas šiame telefone (reikia šnekos atpažinimo atsisiuntimų žemiau, transliacijos kalbai)",
+"When the stream has no captions of its own, make them on this phone from the live picture's sound. Nothing is sent anywhere. Needs the two downloads above": "Kai transliacija neturi savų subtitrų, sukurk juos šiame telefone iš tiesioginio vaizdo garso. Niekas niekur nesiunčiama. Reikia dviejų atsisiuntimų aukščiau",
+"The language the streamer speaks, so speech-to-text uses the speech model for it. Each language's model is its own download, under Speech to text below. Japanese, Filipino, Lithuanian, English (Twitch slang) and the all-languages model hear a whole sentence at a time, so their captions come a moment later. Auto uses the language each channel is set to on Twitch. With the all-languages model downloaded, it also listens to the first few sentences to check, then uses that language's own model, or the all-languages model told that language when there is none": "Kalba, kuria kalba transliuotojas, kad šnekos atpažinimas naudotų jai skirtą šnekos modelį. Kiekvienos kalbos modelis atsisiunčiamas atskirai, skiltyje Šnekos atpažinimas žemiau. Japonų, filipiniečių, lietuvių, anglų (Twitch slengo) ir visų kalbų modeliai girdi visą sakinį iš karto, todėl jų subtitrai pasirodo šiek tiek vėliau. Auto naudoja kalbą, nustatytą kiekvienam kanalui Twitch. Kai visų kalbų modelis atsisiųstas, Auto dar išklauso pirmuosius sakinius, kad patikrintų, tada naudoja tos kalbos modelį, o jei jo nėra, visų kalbų modelį, nustatytą tai kalbai",
+"To get captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download captions engine, then Download speech model": "Subtitrams: Twitch nustatymai > PurpleTV > Subtitrai ir vertimas, palieskite „Atsisiųsti subtitrų variklį“, tada „Atsisiųsti šnekos modelį“",
+"To get captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model": "Subtitrams: Twitch nustatymai > PurpleTV > Subtitrai ir vertimas, tada palieskite „Atsisiųsti šnekos modelį“"
 },
 "templates": {
 "\n\nsherpa-onnx by k2-fsa (Apache-2.0) with ONNX Runtime (MIT); it includes espeak-ng (GPL-3.0). Licences and source: {0}": "\n\nsherpa-onnx, sukūrė k2-fsa (Apache-2.0), su ONNX Runtime (MIT); jame yra espeak-ng (GPL-3.0). Licencijos ir šaltinis: {0}",
@@ -732,7 +734,6 @@
 "Syncing with \"{0}\".\nLast synced: {1}\n\nChanges are saved a few seconds after you make them, and loaded when Twitch opens. Things like the PurpleTV on/off switch, update reminders and test switches stay on each device.": "Sinchronizuojama su \"{0}\".\nPaskutinį kartą sinchronizuota: {1}\n\nPakeitimai išsaugomi praėjus kelioms sekundėms po jų atlikimo ir įkeliami atsidarius Twitch. Tokie dalykai kaip PurpleTV įjungimo jungiklis, naujinių priminimai ir bandomieji jungikliai lieka kiekviename įrenginyje atskirai.",
 "The {0} is already downloaded and checked": "{0} jau atsisiųstas ir patikrintas",
 "The {0} is already downloading": "{0} jau atsisiunčiamas",
-"To get {0} captions, go to Twitch Settings > PurpleTV > Player and tap Download speech model": "Subtitrams {0} kalba: Twitch nustatymai > PurpleTV > Grotuvas, tada palieskite „Atsisiųsti šnekos modelį“",
 "Unpinned {0}": "Atsegta: {0}",
 "Updated \"{0}\"": "Atnaujinta: \"{0}\"",
 "Uploaded by {0}": "Įkėlė {0}",
@@ -751,7 +752,6 @@
 "{0} changed, off": "Pakeista: {0}, išjungta",
 "{0} could not be used for sync. Pick the PurpleTV sync file again, or create a new one.": "{0} negalima naudoti sinchronizavimui. Vėl pasirink PurpleTV sinchronizavimo failą arba sukurk naują.",
 "{0} days": "{0} d.",
-"{0} has its own speech model, which gives much better captions. To get it, go to Twitch Settings > PurpleTV > Player and tap Download speech model": "{0} kalba turi savo šnekos modelį, su kuriuo subtitrai daug geresni. Kaip gauti: Twitch nustatymai > PurpleTV > Grotuvas, tada palieskite „Atsisiųsti šnekos modelį“",
 "{0} hours": "{0} val.",
 "{0} is already downloaded and checked": "{0} jau atsisiųstas ir patikrintas",
 "{0} is not available in this chat": "{0} šiame pokalbyje nepasiekiamas",
@@ -766,6 +766,8 @@
 "{0}{1} Offline voices only. Classic voices like eSpeak NG or RHVoice can be installed from the Play Store or F-Droid, and show up here when you open this list again": "{0}{1} Tik neprisijungus veikiantys balsai. Klasikinius balsus, tokius kaip eSpeak NG ar RHVoice, galima įdiegti iš Play Store ar F-Droid, ir jie atsiras čia, kai vėl atidarysi šį sąrašą",
 "{0}{1} Seen in chat lately: ${missed.joinToString(": "{0}{1} Neseniai matyta pokalbyje: ${missed.joinToString(",
 "★ Added {0} to favorites": "★ Pridėta į mėgstamiausius: {0}",
-"★ Favorited {0}": "★ Pažymėta mėgstamiausiu: {0}"
+"★ Favorited {0}": "★ Pažymėta mėgstamiausiu: {0}",
+"To get {0} captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model": "Subtitrams {0} kalba: Twitch nustatymai > PurpleTV > Subtitrai ir vertimas, tada palieskite „Atsisiųsti šnekos modelį“",
+"{0} has its own speech model, which gives much better captions. To get it, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model": "{0} kalba turi savo šnekos modelį, su kuriuo subtitrai daug geresni. Kaip gauti: Twitch nustatymai > PurpleTV > Subtitrai ir vertimas, tada palieskite „Atsisiųsti šnekos modelį“"
 }
 }

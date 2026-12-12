@@ -22,6 +22,9 @@ class LangGuessTest {
         assertEquals("lt", lang("aš nežinau kodėl šis žaidimas šiandien toks sunkus bet labai gerai"))
         // As the many-language speech model writes them: no capitals, no punctuation.
         assertEquals("tl", lang("ayaw ko pa naman ibitinin mamaya kasi ano last one hour nalang ipagpabukas ko pa di ba"))
+        // A short chat line with a name in it.
+        assertEquals("lt", lang("Noks dieve kokia tu mielutė- į sveikatą"))
+        assertTrue(LangGuess.guess("Noks dieve kokia tu mielutė- į sveikatą").confidence >= Translator.MIN_CONFIDENCE)
         assertEquals("lt", lang("šveicarija ir austrija pasirašė memorandumą kuriuo išreiškia norą prisijungti prie europos"))
     }
 
@@ -59,6 +62,28 @@ class LangGuessTest {
         for (t in listOf("nice hat man great stuff", "I am so in on this bro", "that was art man")) {
             val g = LangGuess.guess(t)
             org.junit.Assert.assertFalse("$t -> ${g.lang} ${g.confidence}", g.known && g.lang == "de" && g.confidence >= Translator.MIN_CONFIDENCE)
+        }
+    }
+
+    @Test fun everydayChatLines() {
+        val lines = mapOf(
+            "es" to "oye tío eso fue increíble, mañana otra partida",
+            "pt" to "galera hoje ainda tem partida, bora jogar",
+            "de" to "alter das war echt krass, leider verloren",
+            "fr" to "mec c'était trop bien, on refait une partie demain",
+            "it" to "raga oggi siete troppo bravi, domani ancora",
+            "nl" to "jongens dat was echt heel leuk vandaag",
+            "pl" to "siema ziomek naprawdę fajnie dzisiaj gramy",
+            "tr" to "kanka bugün gerçekten harika oynuyor valla",
+            "tl" to "grabe ang galing mo talaga lodi, sobrang saya",
+            "lt" to "labas vakaras drauge, šiandien labai gerai žaidžia",
+            "ru" to "ребята сегодня реально круто, давай ещё",
+            "uk" to "хлопці сьогодні дуже класно, дякую за стрім",
+        )
+        for ((want, line) in lines) {
+            val g = LangGuess.guess(line)
+            assertEquals(line, want, g.lang)
+            assertTrue(line, g.confidence >= Translator.MIN_CONFIDENCE)
         }
     }
 }

@@ -92,7 +92,6 @@
 "Captions downloads: licences and source": "Untertitel-Downloads: Lizenzen und Quellcode",
 "Captions during ad breaks": "Untertitel in Werbepausen",
 "Captions files deleted": "Untertitel-Dateien gelöscht",
-"Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on this phone (needs the speech-to-text downloads under Player, During ad breaks, for the stream language below)": "Untertitel über Livestreams: die eigenen Untertitel des Streams, wenn er welche sendet, sonst Sprache-zu-Text auf diesem Handy (braucht die Sprache-zu-Text-Downloads unter Player, Während Werbepausen, für die Stream-Sprache unten)",
 "Captions paused: the phone is low on memory": "Untertitel pausiert: Das Handy hat zu wenig Speicher",
 "Captions paused: the phone is too hot": "Untertitel pausiert: Das Handy ist zu heiß",
 "Captions show here": "Hier erscheinen die Untertitel",
@@ -544,7 +543,6 @@
 "The full licence texts of the engine and the English speech model, and where their source is": "Die vollständigen Lizenztexte der Engine und des englischen Sprachmodells, und wo ihr Quellcode liegt",
 "The language chat and live captions are translated into": "Die Sprache, in die Chat und Live-Untertitel übersetzt werden",
 "The language of PurpleTV's own menus and messages. Twitch's own text follows the phone": "Die Sprache von PurpleTVs eigenen Menüs und Meldungen. Twitchs eigener Text folgt dem Handy",
-"The language the streamer speaks, so speech-to-text uses the speech model for it. Each language's model is its own download, under Player, During ad breaks. Japanese, Filipino, Lithuanian, English (Twitch slang) and the all-languages model hear a whole sentence at a time, so their captions come a moment later. Auto uses the language each channel is set to on Twitch. With the all-languages model downloaded, it also listens to the first few sentences to check, then uses that language's own model, or the all-languages model told that language when there is none": "Die Sprache, die der Streamer spricht, damit Sprache-zu-Text das passende Sprachmodell nutzt. Das Modell jeder Sprache ist ein eigener Download, unter Player, Während Werbepausen. Japanisch, Filipino, Litauisch, Englisch (Twitch-Slang) und das Modell für alle Sprachen hören jeweils einen ganzen Satz, daher kommen ihre Untertitel etwas später. Auto nutzt die Sprache, die jeder Kanal auf Twitch eingestellt hat. Ist das Modell für alle Sprachen heruntergeladen, hört Auto zur Prüfung auch die ersten Sätze mit und nutzt dann das eigene Modell dieser Sprache, oder, wenn es keines gibt, das Modell für alle Sprachen, auf diese Sprache eingestellt",
 "The licence of the Kroko speech models": "Die Lizenz der Kroko-Sprachmodelle",
 "The licence texts and source of GigaAM": "Die Lizenztexte und die Quelle von GigaAM",
 "The licence texts and source of Whisper base": "Die Lizenztexte und die Quelle von Whisper base",
@@ -580,8 +578,6 @@
 "Tint chat rows containing a word, or sent by a given user": "Färbt Chatzeilen ein, die ein Wort enthalten oder von einem bestimmten Nutzer stammen",
 "Tint the whole chat row when someone @mentions your account": "Färbt die ganze Chatzeile ein, wenn jemand deinen Account @erwähnt",
 "Tips will show again": "Tipps werden wieder angezeigt",
-"To get captions, go to Twitch Settings > PurpleTV > Player and tap Download captions engine, then Download speech model": "Für Untertitel: Twitch-Einstellungen > PurpleTV > Player, dann auf „Untertitel-Engine herunterladen“ und danach „Sprachmodell herunterladen“ tippen",
-"To get captions, go to Twitch Settings > PurpleTV > Player and tap Download speech model": "Für Untertitel: Twitch-Einstellungen > PurpleTV > Player, dann auf „Sprachmodell herunterladen“ tippen",
 "Tone range": "Tonbereich",
 "Too many cheers, wait a moment": "Zu viele Cheers, warte einen Moment",
 "Translate chat": "Chat übersetzen",
@@ -651,7 +647,6 @@
 "When a moderator clears chat, keep the messages on your screen. Timeouts and bans of single users still work": "Wenn ein Moderator den Chat leert, bleiben die Nachrichten auf deinem Bildschirm. Timeouts und Banns einzelner Nutzer funktionieren weiterhin",
 "When a video or clip ends, don't play the next one by itself. The Up next card stays so you can still tap it": "Wenn ein Video oder Clip endet, nicht von selbst das nächste abspielen. Die Als-Nächstes-Karte bleibt, damit du sie noch antippen kannst",
 "When an ad break of 15 seconds or more ends, a short recap in chat: what the streamer said (when captions were on for the live picture) and what chat did": "Wenn eine Werbepause von 15 Sekunden oder mehr endet, ein kurzer Rückblick im Chat: was der Streamer gesagt hat (wenn Untertitel für das Live-Bild an waren) und was im Chat los war",
-"When the stream has no captions of its own, make them on this phone from the live picture's sound. Nothing is sent anywhere. Needs the two downloads below": "Wenn der Stream keine eigenen Untertitel hat, erstellt dieses Handy sie aus dem Ton des Live-Bilds. Nichts wird irgendwohin gesendet. Braucht die zwei Downloads unten",
 "Whisper by OpenAI, MIT": "Whisper von OpenAI, MIT",
 "Whole sentence speech models: licences and source": "Ganzsatz-Sprachmodelle: Lizenzen und Quellcode",
 "Whole word or emote": "Ganzes Wort oder Emote",
@@ -681,7 +676,14 @@
 "no player": "kein Player",
 "no session yet": "noch keine Sitzung",
 "none yet": "noch keins",
-"switched off": "ausgeschaltet"
+"switched off": "ausgeschaltet",
+"Captions & translation": "Untertitel & Übersetzung",
+"Speech to text": "Sprache zu Text",
+"Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on this phone (needs the speech-to-text downloads below, for the stream language)": "Untertitel über Livestreams: die eigenen Untertitel des Streams, wenn er welche sendet, sonst Sprache-zu-Text auf diesem Handy (braucht die Sprache-zu-Text-Downloads unten, für die Stream-Sprache)",
+"When the stream has no captions of its own, make them on this phone from the live picture's sound. Nothing is sent anywhere. Needs the two downloads above": "Wenn der Stream keine eigenen Untertitel hat, erstellt dieses Handy sie aus dem Ton des Live-Bilds. Nichts wird irgendwohin gesendet. Braucht die zwei Downloads oben",
+"The language the streamer speaks, so speech-to-text uses the speech model for it. Each language's model is its own download, under Speech to text below. Japanese, Filipino, Lithuanian, English (Twitch slang) and the all-languages model hear a whole sentence at a time, so their captions come a moment later. Auto uses the language each channel is set to on Twitch. With the all-languages model downloaded, it also listens to the first few sentences to check, then uses that language's own model, or the all-languages model told that language when there is none": "Die Sprache, die der Streamer spricht, damit Sprache-zu-Text das passende Sprachmodell nutzt. Das Modell jeder Sprache ist ein eigener Download, unter Sprache zu Text weiter unten. Japanisch, Filipino, Litauisch, Englisch (Twitch-Slang) und das Modell für alle Sprachen hören jeweils einen ganzen Satz, daher kommen ihre Untertitel etwas später. Auto nutzt die Sprache, die jeder Kanal auf Twitch eingestellt hat. Ist das Modell für alle Sprachen heruntergeladen, hört Auto zur Prüfung auch die ersten Sätze mit und nutzt dann das eigene Modell dieser Sprache, oder, wenn es keines gibt, das Modell für alle Sprachen, auf diese Sprache eingestellt",
+"To get captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download captions engine, then Download speech model": "Für Untertitel: Twitch-Einstellungen > PurpleTV > Untertitel & Übersetzung, dann auf „Untertitel-Engine herunterladen“ und danach „Sprachmodell herunterladen“ tippen",
+"To get captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model": "Für Untertitel: Twitch-Einstellungen > PurpleTV > Untertitel & Übersetzung, dann auf „Sprachmodell herunterladen“ tippen"
 },
 "templates": {
 "\n\nsherpa-onnx by k2-fsa (Apache-2.0) with ONNX Runtime (MIT); it includes espeak-ng (GPL-3.0). Licences and source: {0}": "\n\nsherpa-onnx von k2-fsa (Apache-2.0) mit ONNX Runtime (MIT); enthält espeak-ng (GPL-3.0). Lizenzen und Quellcode: {0}",
@@ -732,7 +734,6 @@
 "Syncing with \"{0}\".\nLast synced: {1}\n\nChanges are saved a few seconds after you make them, and loaded when Twitch opens. Things like the PurpleTV on/off switch, update reminders and test switches stay on each device.": "Synchronisiert mit \"{0}\".\nZuletzt synchronisiert: {1}\n\nÄnderungen werden ein paar Sekunden, nachdem du sie machst, gespeichert und beim Öffnen von Twitch geladen. Dinge wie der PurpleTV-Ein/Aus-Schalter, Update-Erinnerungen und Test-Schalter bleiben auf jedem Gerät.",
 "The {0} is already downloaded and checked": "{0} ist bereits heruntergeladen und geprüft",
 "The {0} is already downloading": "{0} wird bereits heruntergeladen",
-"To get {0} captions, go to Twitch Settings > PurpleTV > Player and tap Download speech model": "Für Untertitel auf {0}: Twitch-Einstellungen > PurpleTV > Player, dann auf „Sprachmodell herunterladen“ tippen",
 "Unpinned {0}": "{0} nicht mehr angeheftet",
 "Updated \"{0}\"": "\"{0}\" aktualisiert",
 "Uploaded by {0}": "Hochgeladen von {0}",
@@ -751,7 +752,6 @@
 "{0} changed, off": "{0} geändert, aus",
 "{0} could not be used for sync. Pick the PurpleTV sync file again, or create a new one.": "{0} konnte nicht für den Sync genutzt werden. Wähle die PurpleTV-Sync-Datei erneut oder erstelle eine neue.",
 "{0} days": "{0} Tage",
-"{0} has its own speech model, which gives much better captions. To get it, go to Twitch Settings > PurpleTV > Player and tap Download speech model": "Für {0} gibt es ein eigenes Sprachmodell, das viel bessere Untertitel liefert. So bekommst du es: Twitch-Einstellungen > PurpleTV > Player, dann auf „Sprachmodell herunterladen“ tippen",
 "{0} hours": "{0} Stunden",
 "{0} is already downloaded and checked": "{0} ist bereits heruntergeladen und geprüft",
 "{0} is not available in this chat": "{0} ist in diesem Chat nicht verfügbar",
@@ -766,6 +766,8 @@
 "{0}{1} Offline voices only. Classic voices like eSpeak NG or RHVoice can be installed from the Play Store or F-Droid, and show up here when you open this list again": "{0}{1} Nur Offline-Stimmen. Klassische Stimmen wie eSpeak NG oder RHVoice kannst du aus dem Play Store oder F-Droid installieren, sie erscheinen hier, wenn du diese Liste erneut öffnest",
 "{0}{1} Seen in chat lately: ${missed.joinToString(": "{0}{1} Zuletzt im Chat gesehen: ${missed.joinToString(",
 "★ Added {0} to favorites": "★ {0} zu Favoriten hinzugefügt",
-"★ Favorited {0}": "★ {0} favorisiert"
+"★ Favorited {0}": "★ {0} favorisiert",
+"To get {0} captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model": "Für Untertitel auf {0}: Twitch-Einstellungen > PurpleTV > Untertitel & Übersetzung, dann auf „Sprachmodell herunterladen“ tippen",
+"{0} has its own speech model, which gives much better captions. To get it, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model": "Für {0} gibt es ein eigenes Sprachmodell, das viel bessere Untertitel liefert. So bekommst du es: Twitch-Einstellungen > PurpleTV > Untertitel & Übersetzung, dann auf „Sprachmodell herunterladen“ tippen"
 }
 }

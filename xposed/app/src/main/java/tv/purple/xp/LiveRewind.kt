@@ -118,7 +118,11 @@ object LiveRewind {
     fun fetchDvr(ctx: Context, login: String): RewindWire.Dvr? {
         val token = runCatching { EmoteRepo.authToken(ctx) }.getOrDefault("")
         if (token.isBlank()) return null
-        return RewindWire.parseDvr(EmoteRepo.gqlPost(token, RewindWire.dvrBody(login)))
+        val body = EmoteRepo.gqlPost(token, RewindWire.dvrBody(login))
+        val d = RewindWire.parseDvr(body)
+        if (d?.why != "recording" || d.channelId == null) return d
+        val archive = RewindWire.parseArchive(EmoteRepo.gqlPost("", RewindWire.archiveBody(login))) ?: return d
+        return RewindWire.parseDvr(body, archive)
     }
 
     // ---- the bar ----

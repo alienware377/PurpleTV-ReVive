@@ -52,7 +52,7 @@ object StreamLang {
     /** Sentences heard in all (counted or not), after which the check gives up and the tag decides. */
     const val MAX_HEARD = 12
     /** How long the "has its own model" note stays in the caption box. */
-    private const val TIP_MS = 10_000L
+    private const val TIP_MS = 25_000L
     /** Channels remembered at most; past this the oldest answers are simply asked again. */
     private const val KEEP = 200
     /** How long after a channel change the old stream's sound can still reach the check. */
@@ -72,10 +72,10 @@ object StreamLang {
     private class Check(val votes: ArrayList<String> = ArrayList(), var tries: Int = 0)
     private val checks = HashMap<String, Check>()
 
-    /** The language whose "has its own model" note waits to be shown, and until when it is up (0: not shown yet). */
-    @Volatile private var tipLang: String? = null
-    @Volatile private var tipUntil = 0L
-    private val tipped = ConcurrentHashMap.newKeySet<String>()
+    /** The stream the "has its own model" note last went up for, and until when it stays. Main thread. */
+    private var tipKey: String? = null
+    private var tipUntil = 0L
+    private val tipped = HashSet<String>()
 
     // ---- pure parts ----
 
@@ -265,43 +265,34 @@ object StreamLang {
     }
 
     /**
-     * Stt loaded [m]. When that is Whisper told a language whose own model is not downloaded, the
-     * caption box says so for a few seconds, once per language until Twitch restarts. It is only
-     * kept for later here: the few seconds start, and the language counts as told, when the box
-     * first shows it ([tip]). A model loaded during an ad, or with live captions off, would
-     * otherwise use the note up with no box there to show it.
-     */
-    fun loaded(m: SttModel) {
-        if (m.whisperLang.isEmpty() || !SttModels.auto()) return
-        val p = pick()
-        if (p.missing == null || p.model.key != m.key || m.whisperLang in tipped) return
-        tipUntil = 0L
-        tipLang = m.whisperLang
-    }
-
-    /**
-     * The note of [loaded], for the live caption box, which asks only while it is on screen. Its
-     * first answer starts the few seconds it stays up. Nothing once Auto has moved on to another
-     * model (another channel, or the language's own model downloaded meanwhile). Main thread.
+     * For the live caption box, which asks only while it is on screen: in Auto, with Whisper told
+     * the stream's language because that language's own model is not downloaded, a note saying
+     * where to get it. It goes up for a while on every stream opened until the model is there, so
+     * it is not missed. The time starts when the box first shows it, so a stream opened during an
+     * ad still gets it. Nothing once Auto moves on (the model downloaded meanwhile). Main thread.
      */
     fun tip(): String? {
-        val lang = tipLang ?: return null
+        if (!SttModels.auto()) return null
         val p = pick()
-        val own = p.missing
-        if (own == null || p.model.whisperLang != lang) { tipLang = null; return null }
-        if (tipUntil == 0L) {
-            if (!tipped.add(lang)) { tipLang = null; return null }
+        val own = p.missing ?: return null
+        val lang = p.model.whisperLang.ifEmpty { return null }
+        val l = login() ?: return null
+        val key = "$l|${TwoStreams.captionSince() ?: RefreshButton.playingSince()}|$lang"
+        if (key != tipKey) {
+            if (tipped.size >= KEEP) tipped.clear()
+            if (!tipped.add(key)) return null
+            tipKey = key
             tipUntil = now() + TIP_MS
         }
-        if (now() >= tipUntil) { tipLang = null; return null }
-        return "${own.label} has its own speech model, which gives much better captions. To get it, go to Twitch Settings > PurpleTV > Player and tap Download speech model"
+        if (now() >= tipUntil) return null
+        return "${own.label} has its own speech model, which gives much better captions. To get it, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model"
     }
 
     /** For the caption box when a download is missing in Auto: which language it is for, when that is known. */
     fun missingNote(): String? {
         if (!SttModels.auto()) return null
         val lang = lang(login()) ?: return null
-        return "To get ${SttModels.langName(lang, I18n.shownLang())} captions, go to Twitch Settings > PurpleTV > Player and tap Download speech model"
+        return "To get ${SttModels.langName(lang, I18n.shownLang())} captions, go to Twitch Settings > PurpleTV > Captions & translation and tap Download speech model"
     }
 
     /** One line for the test status command. */

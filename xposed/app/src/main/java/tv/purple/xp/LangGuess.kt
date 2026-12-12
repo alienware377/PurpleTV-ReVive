@@ -189,7 +189,8 @@ object LangGuess {
         "here there's need should please thanks thank sorry right yeah yep " +
         // Short English chat words that are also on other lists (German "man", "am", "hat", ...),
         // so a line like "nice hat man" is not taken for German.
-        "man am um hat war bin also art die so in an hand wind was is nice great stuff bro dude lol lmao"
+        "man am um hat war bin also art die so in an hand wind was is nice great stuff bro dude lol lmao " +
+        "maybe though"
     )
     private val ES = words(
         "de la que el en y a los se del las un por con no una su para es al lo como más pero sus le ya " +
@@ -198,7 +199,10 @@ object LangGuess {
         "yo otro otras otra él tanto esa estos mucho quienes nada muchos cual poco ella estar estas " +
         "algunas algo nosotros mi mis tú te ti tu tus ellas vosotros os mío mía tuyo suyo bien está " +
         "estoy estás son soy eres fue era tiene tengo hace hacer puedo quiero creo vamos hola gracias " +
-        "jaja pues bueno así aquí ahora cómo dónde verdad juego jugar amigo"
+        "jaja pues bueno así aquí ahora cómo dónde verdad juego jugar amigo " +
+        "porqué cuándo quién cuánto mañana ayer hoy siempre todavía luego después mejor peor mucha " +
+        "muchas pequeño guapa guapo hermosa genial increíble claro vale venga oye mira tío tía " +
+        "chaval wey güey neta chido bastante demasiado nuevo nueva cosas hablar decir dijo"
     )
     private val PT = words(
         "de a o que e do da em um para é com não uma os no se na por mais as dos como mas foi ao ele " +
@@ -207,7 +211,10 @@ object LangGuess {
         "suas meu às minha têm numa pelos elas havia seja qual será nós tenho lhe deles essas esses " +
         "pelas este fosse dele tu te vocês vos lhes meus minhas teu tua teus tuas nosso nossa isto " +
         "aqui agora então tá né vai vou tô obrigado obrigada valeu cara mano jogo jogar porque onde " +
-        "fazer pode bom tudo nada coisa gente"
+        "fazer pode bom tudo nada coisa gente " +
+        "obrigadão ainda hoje ontem amanhã melhor pior muita muitos pequeno legal demais massa " +
+        "beleza tranquilo saudade falar dizer disse quero queria preciso precisa ganhar galera véi " +
+        "caralho porra pra pro pros pras cê vamo bora ficar fica olha aí ali lá jogando"
     )
     private val DE = words(
         "der die und in den von zu das mit sich des auf für ist im dem nicht ein eine als auch es an " +
@@ -215,7 +222,12 @@ object LangGuess {
         "haben nur oder aber vor zur bis mehr durch man sein wurde sei hatte kann gegen vom können " +
         "schon wenn habe seine ihre dann unter wir soll ich eines du mich mir dich dir uns euch ihr " +
         "was wer warum nein jetzt hier gut sehr bin bist hast mal doch ganz immer nichts heute danke " +
-        "bitte spiel spielen gibt geht weiß glaube wirklich"
+        "bitte spiel spielen gibt geht weiß glaube wirklich " +
+        "vielleicht gestern wieder schön geil krass alter digga leider gerne natürlich eigentlich " +
+        "einfach ziemlich bisschen viel viele wenig gleich sofort später früher besser schlecht " +
+        "schlimm richtig falsch weil obwohl damit trotzdem sowas etwas jemand alle jeder jede wieso " +
+        "weshalb wo wann wohin woher machen gemacht sagen gesagt sehen gesehen kommen gekommen " +
+        "gehen gegangen hatten wollen willst möchte muss musst darf kannst sollte würde"
     )
     private val FR = words(
         "de la le et les des en un du une que est pour qui dans par plus pas au sur ne se ce il sont " +
@@ -223,14 +235,25 @@ object LangGuess {
         "ces y deux ans être fait elle très je tu vous moi toi lui eux mon ma mes ton ta tes notre " +
         "votre c'est j'ai suis es sommes êtes ai as avons avez quoi pourquoi comment où quand oui non " +
         "merci bonjour salut aussi encore jamais rien toujours ici là ça faire jeu jouer trop mdr " +
-        "vraiment déjà parce alors"
+        "vraiment déjà parce alors " +
+        "c'était était avait avoir faut fallait veux veut voulais peux pouvons sais savais crois " +
+        "pense voir vu aller allez allons vais viens venir prendre pris donner mieux pire beaucoup " +
+        "peu petit petite grand beau belle joli jolie génial grave ouf wesh frère mec meuf putain " +
+        "bordel truc trucs gens personne quelqu'un chose choses demain aujourd'hui maintenant " +
+        "souvent parfois bientôt après avant pendant depuis sans chez contre"
     )
     private val IT = words(
         "di e il la che in a per un è del non so sono le con una si da al lo dei della gli come più " +
         "ma ha nel anche alla questo se essere o tra perché ci delle cosa io tu lui lei noi voi loro " +
         "mi ti ci vi mio mia tuo tua suo sua nostro vostro sei siamo siete ho hai abbiamo avete hanno " +
         "era fare fatto molto tutto niente sempre mai qui adesso ora ciao grazie bene quando dove " +
-        "chi quale questa quello quella gioco giocare allora proprio davvero"
+        "chi quale questa quello quella gioco giocare allora proprio davvero " +
+        "ancora già subito dopo prima poi spesso domani ieri oggi stasera stanotte bello bella " +
+        "belli brutto brutta piccolo piccola tanta troppo meglio peggio bravo brava figo figata " +
+        "cazzo minchia raga ragazzi amico amica dai boh vabbè comunque quindi però invece mentre " +
+        "senza contro dentro fuori sopra sotto vicino lontano detto vedere visto andare andato vado " +
+        "venire vengo fai faccio sai voglio vuoi posso puoi devo devi sto stai stiamo stanno " +
+        "buonanotte buongiorno buonasera perfetto vero vera nessuno qualcuno"
     )
     private val NL = words(
         "de en van ik te dat die in een hij het niet zijn is was op aan met als voor had er maar om " +
@@ -238,19 +261,39 @@ object LangGuess {
         "naar heb hoe heeft hebben deze u want nog zal me zij nu ge geen omdat iets worden toch al " +
         "waren veel meer doen toen moet ben zonder kan hun dus alles onder ja eens hier wie werd " +
         "altijd doch wordt wezen kunnen ons zelf tegen na reeds wil kon niets uw iemand geweest " +
-        "andere bedankt dank jij jullie spel spelen echt"
+        "andere bedankt dank jij jullie spel spelen echt " +
+        "nou natuurlijk misschien gisteren vandaag vanavond nooit soms vaak weer gewoon heel erg " +
+        "mooi leuk lekker vet kut gek raar goed slecht beter slechter groot klein zeggen gezegd " +
+        "zien gezien gaan gegaan komen gekomen maken gemaakt weten weet denk denken vind vinden " +
+        "willen moeten mag mogen hoor zeg joh jongens meiden mensen iedereen niks waarom waar " +
+        "wanneer welke welk zeker precies inderdaad"
     )
     private val PL = words(
         "i w nie na się z do to że a o jak ale po co tak za od jest jak go już tylko mnie mi przez " +
         "być tym ten czy jego może jej ja ty on ona my wy oni ich nam wam was nas jestem jesteś są " +
         "był była było mam masz ma mamy macie mają bardzo jeszcze teraz tutaj tu gdzie kiedy dlaczego " +
-        "bo więc no tak nic wszystko zawsze nigdy dzięki dziękuję cześć dobrze gra grać kurwa serio"
+        "bo więc no tak nic wszystko zawsze nigdy dzięki dziękuję cześć dobrze gra grać kurwa serio " +
+        "który która które których tego temu tej tych tymi swój swoja swoje moje moja mój twój " +
+        "twoja twoje nasz nasza nasze wasz wasza jakiś jakaś jakie jaki jaka coś ktoś nikt nigdzie " +
+        "wszyscy każdy każda dzisiaj jutro wczoraj zaraz potem wcześniej później chyba naprawdę " +
+        "oczywiście pewnie właśnie trochę dużo mało bardziej lepiej gorzej dobry dobra dobre zły " +
+        "zła złe duży duża mały mała ładny ładna piękny piękna fajny fajna fajnie spoko luz ziomek " +
+        "ziomal stary kurde cholera jezu boże mówić powiedział powiedziała wiem wiesz myślę chcę " +
+        "chcesz chce mogę możesz muszę"
     )
     private val TR = words(
         "bir ve bu da de için ile çok ne mi ben sen o biz siz onlar var yok gibi daha ama değil " +
         "kadar sonra olarak her şey en ki ya veya mı mu mü nasıl neden niye nerede ne zaman şimdi " +
         "burada orada evet hayır teşekkürler sağol merhaba selam iyi güzel oyun oynamak abi kanka " +
-        "olur oldu olsun benim senin onun bizim sizin artık hep hiç böyle şöyle diye bile çünkü"
+        "olur oldu olsun benim senin onun bizim sizin artık hep hiç böyle şöyle diye bile çünkü " +
+        "şu bunu şunu onu bunlar şunlar bana bize size onlara beni seni bizi sizi kendi kendini " +
+        "herkes kimse biri birisi hiçbir hepsi bazı birçok bugün yarın dün akşam sabah gece hemen " +
+        "önce zaten hâlâ henüz belki tabii tabi kesinlikle gerçekten aslında sadece yine tekrar " +
+        "biraz az fazla kötü büyük küçük çirkin harika süper müthiş yaa abla kardeşim hocam valla " +
+        "vallahi yemin aynen tamam tamamdır olmaz oluyor oluyo yapmak yaptım yapıyorum yapıyor " +
+        "biliyorum bilmiyorum biliyor istiyorum istemiyorum gidiyorum geliyorum gördüm söyledim " +
+        "dedim dedi lan yani işte hadi haydi neyse nasılsın naber iyiyim kazandık kaybettik maç " +
+        "oyna teşekkür ederim görüşürüz kolay zor"
     )
     // Filipino as it is spoken and written in chat, with the short spellings people type
     // ("yung", "nyo", "lng"). "at" and "ay" are left out: English has "at", and "ay" is too short.
@@ -261,7 +304,12 @@ object LangGuess {
         "nga nang kaya pala muna akin amin atin natin namin niya nya nila kanila niyo nyo ninyo mas " +
         "lahat baka gusto ayaw kita tapos dapat ulit pag habang ngayon kanina mamaya bukas laro " +
         "maglaro naglalaro kayong akong sabi alam tingin parang ganito ganyan sobra grabe hala " +
-        "kuya ate pare lods idol nalang nalng"
+        "kuya ate pare lods idol nalang nalng " +
+        "akala naku ewan basta yata siguro totoo mali tama ganda maganda pangit galing magaling " +
+        "bilis mabilis bagal mabagal tagal matagal laki malaki liit maliit dami marami konti kaunti " +
+        "lagi palagi minsan madalas agad uwi kain kumain tulog matulog gising pagod gutom sarap " +
+        "masarap saya masaya lungkot malungkot galit takot kaibigan tropa bes beshie lodi petmalu " +
+        "werpa charot nawa"
     )
     // Lithuanian.
     private val LT = words(
@@ -269,20 +317,41 @@ object LangGuess {
         "jau tik labai čia ten kas kur kodėl kada taip nėra buvo bus būti man tau mano tavo savo jo " +
         "mūsų jūsų viskas nieko gerai ačiū labas sveiki žaidimas žaisti dabar kai arba nes ar o " +
         "galima reikia noriu nori gal gali manau žinau tikrai visai visi kitas kita šitas šita toks " +
-        "tokia kartu dėl jeigu nors tada vėl šiandien vakar rytoj"
+        "tokia kartu dėl jeigu nors tada vėl šiandien vakar rytoj koks kokia kokie dieve dievas " +
+        "mielas miela mielutė mieloji sveikata sveikatą gražu graži gražus gražuolė šaunu puiku " +
+        "prašau labanakt sekasi myliu linkiu juokinga sveikinu ką " +
+        "rytas laba diena vakaras naktis gera geras blogas blogai geriau blogiau didelis didelė " +
+        "mažas maža daug mažai visada niekada kartais dažnai greitai lėtai tuoj iškart vėliau " +
+        "anksčiau kam kieno kuris kuri kurie kokį tokį tavęs manęs mus jus juos jas jam jai jiems " +
+        "joms kažkas kažkur niekas visur esu esi esame esate turiu turi turime turite darau darai " +
+        "daryti"
     )
     private val RU = words(
         "и в не на я что он с а как это по но они к у мы из за вы так же от все она то бы был мне " +
         "о только его еще ещё нет да ты меня уже для вот если когда или ну даже было там чтобы здесь " +
         "тут кто их была будет можно нас при них очень тоже без сейчас потом себя ничего этот эта " +
         "эти почему где всё всегда тебя тебе ему ей им какой какая просто спасибо привет хорошо " +
-        "конечно может быть есть надо игра играть типа короче блин реально"
+        "конечно может быть есть надо игра играть типа короче блин реально " +
+        "вообще всё-таки ладно давай давайте пожалуйста извини извините прости здравствуйте пока " +
+        "сегодня вчера утром вечером ночью быстро медленно сразу снова опять много больше меньше " +
+        "лучше хуже хороший хорошая плохой плохая большой красивый красивая классно норм жесть " +
+        "капец офигеть чувак братан ребята друг друзья человек кто-то что-то никто никогда " +
+        "некоторые каждый говорить сказал знаешь хочешь могу можешь нужно сделать делать делаю " +
+        "смотреть смотрю видел видела понял поняла выиграл проиграл катка свой моё мой твой который " +
+        "которая"
     )
     private val UK = words(
         "і в не на я що він з а як це по але вони до у ми із за ви так же від все вона то б був мені " +
         "о тільки його ще ні так ти мене вже для ось якщо коли або ну навіть було там щоб тут хто їх " +
         "була буде можна нас при них дуже теж без зараз потім себе нічого цей ця ці чому де завжди " +
-        "тебе тобі йому їй їм який яка просто дякую привіт добре звичайно може бути є треба гра грати"
+        "тебе тобі йому їй їм який яка просто дякую привіт добре звичайно може бути є треба гра грати " +
+        "також тому через проте однак знову вчора сьогодні зранку ввечері вночі швидко повільно " +
+        "одразу багато більше менше краще гірше гарний гарна добрий добра поганий погана великий " +
+        "велика маленька красивий красива класно жах капець друже брате хлопці дівчата людина хтось " +
+        "щось ніхто ніколи деякі кожен кожна говорити сказав знаєш хочеш можу можеш потрібно " +
+        "зробити робити роблю дивитися дивлюся бачив бачила зрозумів зрозуміла виграв програв свій " +
+        "моє мій твій які тоді ласка вибач вибачте пробач звісно напевно мабуть дійсно справді ага " +
+        "авжеж гарно чудово вітаю"
     )
 
     private val LATIN_LISTS: Map<String, Set<String>> = mapOf(

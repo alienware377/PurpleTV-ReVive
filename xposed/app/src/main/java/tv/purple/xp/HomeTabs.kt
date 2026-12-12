@@ -182,15 +182,19 @@ object HomeTabs {
     }
 
     private fun findStrip(root: View): View? {
-        var fallback: View? = null
+        // Both strips sit in the layout and Twitch fills and shows only one of them, so take the
+        // one that is actually on screen and has tabs, not whichever the walk reaches first.
+        val found = ArrayList<View>(2)
         walk(root) { v ->
             val e = Res.entry(v)
-            if (e != null && e in STRIP_IDS) {
-                if (v.visibility == View.VISIBLE && fallback == null) fallback = v
-                else if (fallback == null) fallback = v
-            }
+            if (e != null && e in STRIP_IDS) found.add(v)
         }
-        return fallback
+        fun tabs(v: View): Int =
+            ((v as? ViewGroup)?.getChildAt(0) as? ViewGroup)?.childCount ?: 0
+        return found.firstOrNull { it.isShown && tabs(it) > 0 }
+            ?: found.firstOrNull { tabs(it) > 0 }
+            ?: found.firstOrNull { it.isShown }
+            ?: found.firstOrNull()
     }
 
     /** First non-empty TextView caption inside a tab. */
