@@ -8,6 +8,8 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
+import android.text.Layout
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -111,7 +113,37 @@ object ChatLineMenu {
             val gravity = param.args[1] as Int
             if (gravity and Gravity.VERTICAL_GRAVITY_MASK != Gravity.BOTTOM) param.args[3] = (param.args[3] as Int) - row.measuredHeight
         }
+        textIn(row)?.let { fitOnce(it, pw, content) }
         log("CM translate row added (${param.method.name}, ${label.lowercase(Locale.ROOT)})")
+    }
+
+    /**
+     * Twitch's menu can be a fixed width that fits only its own words. Once the new row is laid
+     * out and its text does not fit, the menu and the boxes holding the row grow by what is missing.
+     */
+    private fun fitOnce(tv: TextView, pw: PopupWindow, content: View) {
+        tv.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                if (tv.width <= 0) return
+                tv.removeOnLayoutChangeListener(this)
+                runCatching {
+                    val need = kotlin.math.ceil(Layout.getDesiredWidth(tv.text, tv.paint)).toInt() +
+                        tv.totalPaddingLeft + tv.totalPaddingRight
+                    val extra = need - tv.width
+                    if (extra <= 0) return
+                    var v: View? = tv
+                    while (v != null) {
+                        v.layoutParams?.let { lp -> if (lp.width > 0) { lp.width += extra; v.layoutParams = lp } }
+                        if (v === content) break
+                        v = v.parent as? View
+                    }
+                    if (pw.isShowing) pw.update(if (pw.width > 0) pw.width + extra else -1, -1)
+                    else if (pw.width > 0) pw.width = pw.width + extra
+                    content.requestLayout()
+                    log("CM menu widened by $extra px")
+                }.onFailure { log("CM widen: $it") }
+            }
+        })
     }
 
     /** The group holding the menu's rows: two or more children, each with a text in it. */
@@ -180,7 +212,9 @@ object ChatLineMenu {
         includeFontPadding = t.includeFontPadding
         setPadding(t.paddingLeft, t.paddingTop, t.paddingRight, t.paddingBottom)
         minHeight = t.minHeight
-        maxLines = 1
+        // One line; if the menu still cannot fit it, it ends in "..." rather than losing words.
+        isSingleLine = true
+        ellipsize = TextUtils.TruncateAt.END
         background = t.background?.constantState?.newDrawable()?.mutate()
         isClickable = true
         isFocusable = true
