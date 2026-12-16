@@ -56,7 +56,8 @@ object Translator {
     /** Longer text is cut to this (Twitch's own chat limit is 500). */
     private const val MAX_CHARS = 500
 
-    private val engines = java.util.concurrent.CopyOnWriteArrayList<Engine>(listOf(OpusEngine))
+    // Online translation first: it is only ready when picked in settings.
+    private val engines = java.util.concurrent.CopyOnWriteArrayList<Engine>(listOf(OnlineTranslate, OpusEngine))
 
     /** Adds an engine. [first] puts it ahead of the others, so it is asked first. */
     fun register(engine: Engine, first: Boolean = false) {
@@ -89,14 +90,17 @@ object Translator {
         if (t.isEmpty()) return null
         val src = from ?: LangGuess.guess(t).takeIf { it.known && it.confidence >= MIN_CONFIDENCE }?.lang ?: return null
         if (src == to || src == LangGuess.UNKNOWN) return null
-        val key = "$src>$to\u0000$t"
+        // The service picked is part of the key, so a switch does not show the other one's answers.
+        val key = "$src>$to>${OnlineTranslate.service()}\u0000$t"
         cache.get(key)?.let { return it }
+        val shout = Shout.isShout(t)
+        val input = if (shout) Shout.calm(t) else t
         for (e in engines) {
             if (cancel()) return null
             if (!runCatching { e.ready(ctx, src, to) }.getOrDefault(false)) continue
             val t0 = System.nanoTime()
             val out = try {
-                e.translate(ctx, t, src, to, cancel)
+                e.translate(ctx, input, src, to, cancel)?.let { if (shout) Shout.loud(it, to) else it }
             } catch (c: java.util.concurrent.CancellationException) {
                 return null
             } catch (x: Throwable) {

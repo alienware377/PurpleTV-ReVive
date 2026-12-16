@@ -368,16 +368,16 @@ object PurpleMenu {
         SttModels.KEY, SttModels.labels(), def = SttModels.DEF, done = true)
 
     private val TRANSLATE: List<Item> = listOf(
-        Header("Made on this phone, nothing is sent anywhere"),
+        Header("Made on this phone, nothing is sent anywhere unless you turn on online translation"),
         Toggle("Translate chat",
-            "Chat lines in another language get a small translation under them. Needs the download below",
+            "Chat lines in another language get a small translation under them. Needs the download below, or online translation",
             ChatTranslate.KEY, def = false, done = true),
         Toggle("Live captions",
             "Captions over live streams: the stream's own captions when it sends them, otherwise speech to text on this phone (needs the speech-to-text downloads below, for the stream language)",
             LiveCaptions.KEY, def = false, done = true),
         streamLanguage(),
         Toggle("Translate live captions",
-            "Show live captions in the language below instead, once it is downloaded. Lines already in that language stay as they are",
+            "Show live captions in the language below instead, once it is downloaded or with online translation. Lines already in that language stay as they are",
             LiveCaptions.KEY_TR, def = true, done = true),
         Drop("Live captions look",
             "Lines over the video that come and go, or a box with every line that you can scroll back through. Drag the box by its top edge to put it anywhere, and by its corner to resize it",
@@ -393,6 +393,12 @@ object PurpleMenu {
             { ctx -> LiveCaptions.resetPlace(); toast(ctx, "Live captions are back in their first place") }),
         Drop("Translate into", "The language chat and live captions are translated into",
             ChatTranslate.KEY_TO, Translator.languages().map { it.name }, def = ChatTranslate.DEF_TO, done = true),
+        Drop("Online translation",
+            "Off: chat and live captions are translated on this phone, and nothing is sent anywhere. " +
+                "Google or Yandex: each chat or caption line to translate is sent over the internet to that one service only, " +
+                "and comes back translated. Often better, and no download needed. If the service does not answer, " +
+                "this phone's own translation takes over when it is downloaded",
+            OnlineTranslate.KEY, listOf("Off", "Google Translate", "Yandex Translate"), def = OnlineTranslate.OFF, done = true),
         Action("Download the chosen language", { Translator.packLine(it, ChatTranslate.target()) },
             { ctx, set -> downloadTranslate(ctx, set) }, live = true),
         Action("Languages chat is written in", { chatLangsLine(it) },

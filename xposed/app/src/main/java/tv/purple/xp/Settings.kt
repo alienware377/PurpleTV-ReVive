@@ -132,6 +132,29 @@ object Settings {
         if (own == null) SettingsSync.changed(key)
     }
 
+    /**
+     * Sets a switch that is already stored, both the shared value and every channel's own copy of
+     * it. A key that was never written keeps reading its default. Returns true when anything changed.
+     */
+    fun setStoredEverywhere(key: String, value: Boolean): Boolean {
+        val c = appCtx ?: return false
+        var shared = false
+        var any = false
+        runCatching {
+            val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val e = p.edit()
+            for ((k, v) in p.all) {
+                if (v !is Boolean || v == value) continue
+                if (k == key) { shared = true; any = true; e.putBoolean(k, value) }
+                else if (k.startsWith(FX_PREFIX) && k.endsWith("_$key")) { any = true; e.putBoolean(k, value) }
+            }
+            if (any) e.apply()
+        }
+        if (any) revCounter.incrementAndGet()
+        if (shared) SettingsSync.changed(key)
+        return any
+    }
+
     fun getInt(key: String, def: Int): Int {
         val c = appCtx ?: return def
         return runCatching {

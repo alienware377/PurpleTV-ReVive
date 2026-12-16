@@ -41,6 +41,8 @@ object VideoFilters {
     const val KEY_ON = "vf_on"
     /** A new key for the audio announcement, so people who closed the first tip see it once more. */
     const val KEY_TIP = "vf_tip_audio_dismissed"
+    /** The holiday bubble saying snow is on and how to turn it off. */
+    const val KEY_SNOW_TIP = "vf_tip_snow_dismissed"
 
     val FILTERS get() = FilterDefs.FILTERS
 
@@ -70,6 +72,7 @@ object VideoFilters {
 
     /** Called from every ViewHider pass, and right away whenever something in the panel changes. */
     fun attach(root: View) {
+        snowWelcome()
         val ctx = root.context
         val id = Res.id(ctx, "playback_view_container")
         applyPanes()
@@ -220,7 +223,7 @@ object VideoFilters {
         for (i in FilterDefs.FILTERS.indices) {
             val f = FilterDefs.FILTERS[i]
             if (FilterDefs.amount(i) == 0 || !usable(i)) continue
-            if (f.group == FilterDefs.Group.GLITCH || f.key == "bokeh") return true
+            if (f.group == FilterDefs.Group.GLITCH || f.key == "bokeh" || f.key == "snow") return true
             if (f.key == "grain" && FilterDefs.extraBool("grain", "animated", true)) return true
         }
         return false
@@ -241,6 +244,8 @@ object VideoFilters {
                 f.group == FilterDefs.Group.DYNAMIC -> DynLight.yz(f.key).let { floatArrayOf(a, it[0], it[1]) }
                 f.key == "bokeh" -> floatArrayOf(a, FilterDefs.extraInt("bokeh", "speed", 40).coerceIn(0, 100) / 100f,
                     FilterDefs.extraInt("bokeh", "size", 45).coerceIn(0, 100) / 100f)
+                f.key == "snow" -> floatArrayOf(a, FilterDefs.extraInt("snow", "speed", 35).coerceIn(0, 100) / 100f,
+                    FilterDefs.extraInt("snow", "size", 40).coerceIn(0, 100) / 100f)
                 // These carry their balance or size where the tone range would be.
                 f.key == "calib" || f.key == "split" -> floatArrayOf(a, FilterDefs.extraInt(f.key, "bal", 0).coerceIn(-100, 100) / 100f, 0f)
                 f.key == "glow" -> floatArrayOf(a, FilterDefs.extraInt("glow", "size", 50).coerceIn(0, 100) / 100f, 0f)
@@ -263,6 +268,10 @@ object VideoFilters {
         val bc = FilterDefs.extraInt("bokeh", "color", 0xFFFF8FD8.toInt())
         m["uBokehColor"] = floatArrayOf(Color.red(bc) / 255f, Color.green(bc) / 255f, Color.blue(bc) / 255f)
         m["uBokehDensity"] = floatArrayOf(0.15f + FilterDefs.extraInt("bokeh", "density", 45).coerceIn(0, 100) / 100f * 0.75f)
+        // Snow: how many flakes, wind (-1 left to 1 right), and the layer on the ground.
+        m["uSnow"] = floatArrayOf(0.08f + FilterDefs.extraInt("snow", "density", 45).coerceIn(0, 100) / 100f * 0.6f,
+            FilterDefs.extraInt("snow", "wind", 0).coerceIn(-100, 100) / 100f,
+            if (FilterDefs.extraBool("snow", "ground", true)) 1f else 0f, 0f)
         m["uSize"] = floatArrayOf(w.toFloat().coerceAtLeast(1f), h.toFloat().coerceAtLeast(1f))
         m["uBlur"] = floatArrayOf((h * 0.012f).coerceIn(4f, 40f))
         m["uBlend"] = floatArrayOf(FilterDefs.extraInt("ovl", "blend", 12).toFloat())
@@ -581,7 +590,12 @@ object VideoFilters {
      */
     private fun placeTip(bar: ViewGroup, btn: View, ref: View) {
         var tip = bar.findViewWithTag<View>(TIP_TAG)
-        if (Settings.get(KEY_TIP, false)) { if (tip != null) bar.removeView(tip); return }
+        // The snow bubble comes first while snow is on, then the filters one.
+        val snow = snowTipDue()
+        val kind = if (snow) "snow" else "filters"
+        if (tip != null && tip.contentDescription != kind) { bar.removeView(tip); tip = null }
+        if (!snow && Settings.get(KEY_TIP, false)) { if (tip != null) bar.removeView(tip); return }
+        val dismissKey = if (snow) KEY_SNOW_TIP else KEY_TIP
         // The two buttons sit side by side, so their bubbles take turns, the newer feature first.
         if (DualTip.pending() && RefreshButton.liveShown()) { tip?.visibility = View.GONE; return }
         val ctx = bar.context
@@ -591,6 +605,7 @@ object VideoFilters {
             val box = LinearLayout(ctx)
             tip = box.apply {
                 tag = TIP_TAG
+                contentDescription = kind
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 background = BubbleDrawable(0xF2241B31.toInt(), FilterIcons.PURPLE, dp(12f).toFloat(),
@@ -598,7 +613,8 @@ object VideoFilters {
                 setPadding(dp(12f), dp(9f) + dp(9f), dp(4f), dp(9f))
                 elevation = dp(6f).toFloat()
                 addView(TextView(ctx).apply {
-                    text = "New: video and audio filters! Tap here to tweak brightness, colours and textures, or even out the sound and make voices clearer."
+                    text = if (snow) I18n.t(SNOW_TIP) + (if (Settings.get(KEY_SNOW_REON, false)) " " + I18n.t(SNOW_REON) else "")
+                        else "New: video and audio filters! Tap here to tweak brightness, colours and textures, or even out the sound and make voices clearer."
                     setTextColor(Color.WHITE); textSize = 13f
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(TextView(ctx).apply {
@@ -606,7 +622,7 @@ object VideoFilters {
                     contentDescription = I18n.t("Dismiss tip")
                     setPadding(dp(10f), dp(2f), dp(10f), dp(2f))
                     setOnClickListener {
-                        Settings.set(KEY_TIP, true)
+                        Settings.set(dismissKey, true)
                         (box.parent as? ViewGroup)?.removeView(box)
                     }
                 })
@@ -620,6 +636,39 @@ object VideoFilters {
         // runs after every layout.
         if (bar.getChildAt(bar.childCount - 1) !== tip) tip.bringToFront()
         DualTip.track(tip)
+    }
+
+    const val SNOW_TIP = "Happy holidays! To celebrate, we turned on a new snow effect. To turn it off, tap this button, then Effects > Snow."
+    const val SNOW_REON = "Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too."
+    /** Set once the snow has been switched on; vf_tip keys are never per channel. */
+    const val KEY_SNOW_WELCOME = "vf_tip_snow_welcome"
+    /** True when that had to switch Filters, Effects or Snow itself back on. */
+    const val KEY_SNOW_REON = "vf_tip_snow_reon"
+    @Volatile private var snowChecked = false
+
+    /**
+     * Once per install: switches on Filters, the Effects section and Snow, in the shared settings
+     * and in every channel's own copy, so everyone sees the snow. Every slider stays as it was.
+     */
+    fun snowWelcome() {
+        if (snowChecked || !Settings.isReady()) return
+        snowChecked = true
+        if (Settings.get(KEY_SNOW_WELCOME, false)) return
+        val i = FilterDefs.index("snow")
+        if (i < 0 || !Settings.withFxScope(null) { usable(i) }) return
+        var reon = Settings.setStoredEverywhere(KEY_ON, true)
+        if (Settings.setStoredEverywhere("vf_grp_${FilterDefs.Group.EFFECTS.name}_off", false)) reon = true
+        if (Settings.setStoredEverywhere("vf_snow_off", false)) reon = true
+        Settings.set(KEY_SNOW_REON, reon)
+        Settings.set(KEY_SNOW_WELCOME, true)
+        if (reon) log("snow: switched filters back on")
+    }
+
+    /** True while snow shows and its bubble has not been closed. */
+    private fun snowTipDue(): Boolean {
+        if (Settings.get(KEY_SNOW_TIP, false) || !Settings.get(KEY_ON, true)) return false
+        val i = FilterDefs.index("snow")
+        return i >= 0 && usable(i) && FilterDefs.amount(i) > 0
     }
 
     /**

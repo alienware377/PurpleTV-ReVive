@@ -138,6 +138,11 @@ object EmoteHooks {
                             runCatching { refillWaiting(tv, s) }.onFailure { log("refill error: $it") }
                                 .getOrNull()?.let { param.args[0] = it }
                         }
+                        // Announcements and other notice rows get their translation here.
+                        (param.args[0] as? CharSequence)?.let { t ->
+                            runCatching { ChatTranslate.onNotice(tv, t) }.onFailure { log("notice translate error: $it") }
+                                .getOrNull()?.let { param.args[0] = it }
+                        }
                     }
 
                     override fun afterHookedMethod(param: MethodHookParam) {

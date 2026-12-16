@@ -19,10 +19,12 @@ object FilterDefs {
      * @param bipolar slider runs -100..100 around a centre of 0; otherwise 0..100.
      * @param ranged offers a tone range (shadows to highlights).
      * @param colorIcon draws its icon in colour, because it changes colour.
+     * @param def the amount until someone moves the slider (only snow starts on).
      */
     class Filter(
         val key: String, val name: String, val group: Group, val help: String,
-        val bipolar: Boolean = true, val ranged: Boolean = true, val colorIcon: Boolean = false
+        val bipolar: Boolean = true, val ranged: Boolean = true, val colorIcon: Boolean = false,
+        val def: Int = 0
     )
 
     val FILTERS = listOf(
@@ -122,6 +124,9 @@ object FilterDefs {
         Filter("bokeh", "Moving bokeh", Group.EFFECTS,
             "Soft, glowing out-of-focus lights that drift slowly across the picture, like fairy lights behind a camera. The slider is how strong they are.",
             bipolar = false, ranged = false, colorIcon = true),
+        Filter("snow", "Snow", Group.EFFECTS,
+            "Soft snowflakes drift down over the picture, with a thin, glittering layer of snow along the bottom. The slider is how strong it is.",
+            bipolar = false, ranged = false, def = SNOW_DEF),
         Filter("glow", "Glow", Group.EFFECTS,
             "Bright parts of the picture bleed a soft light into their surroundings, like a dreamy lens bloom.",
             bipolar = false, ranged = false),
@@ -159,6 +164,9 @@ object FilterDefs {
             "Colours smear sideways like a worn-out cable.", bipolar = false, ranged = false, colorIcon = true)
     )
 
+    /** Snow starts on, for the holidays, until someone moves its slider. */
+    const val SNOW_DEF = 60
+
     val BOKEH_COLORS = listOf("Rainbow", "Warm", "Cool", "Pink", "Your colour")
 
     fun index(key: String) = FILTERS.indexOfFirst { it.key == key }
@@ -172,7 +180,7 @@ object FilterDefs {
     private fun k(i: Int, f: String) = "vf_${FILTERS[i].key}_$f"
     /** The slider's value, whether or not the filter or its section is switched off. */
     fun rawAmount(i: Int): Int {
-        val v = Settings.getInt(k(i, "a"), 0)
+        val v = Settings.getInt(k(i, "a"), FILTERS[i].def)
         return if (FILTERS[i].bipolar) v.coerceIn(-100, 100) else v.coerceIn(0, 100)
     }
 

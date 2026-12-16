@@ -33,6 +33,8 @@ object LangGuess {
 
     /** Letters needed before Latin or Cyrillic text is judged at all. */
     private const val MIN_LETTERS = 8
+    /** Letters needed before a Cyrillic line is taken as Russian on its script alone. */
+    private const val MIN_CYRILLIC_LETTERS = 4
     /** Words from the lists needed for a Latin or Cyrillic guess. */
     private const val MIN_HITS = 2
 
@@ -85,9 +87,65 @@ object LangGuess {
                 return Result(code, conf(n.toFloat() / total, n, 6))
             }
         }
-        if (cyr * 2 > total) return byWords(words, cyr, CYRILLIC_LISTS, CYRILLIC_HINTS)
+        if (cyr * 2 > total) return cyrillic(words, cyr, cyr.toFloat() / total)
         if (latin * 2 > total) return byWords(words, latin, LATIN_LISTS, LATIN_HINTS)
         return NONE
+    }
+
+    /**
+     * Cyrillic chat is nearly always Russian, so a line in it is Russian unless it has a Ukrainian
+     * letter (і ї є ґ) or Ukrainian words clearly win. Short lines count too: the script alone says a lot.
+     */
+    private fun cyrillic(words: List<String>, letters: Int, share: Float): Result {
+        val w = byWords(words, letters, CYRILLIC_LISTS, CYRILLIC_HINTS)
+        if (w.known && w.lang != "ru") return w
+        val ukLetters = CYRILLIC_HINTS.getValue("uk")
+        if (words.any { word -> word.any { it in ukLetters } }) return w
+        if (letters < MIN_CYRILLIC_LETTERS) return NONE
+        return Result("ru", maxOf(w.confidence, conf(share, letters, 6)))
+    }
+
+    /** The writing system most of [text]'s words use ("latin", "cyrillic", "cjk", ...), or null. */
+    fun script(text: String): String? {
+        val count = HashMap<String, Int>()
+        for (w in clean(text)) {
+            var i = 0
+            while (i < w.length) {
+                val cp = w.codePointAt(i)
+                i += Character.charCount(cp)
+                if (!Character.isLetter(cp)) continue
+                val s = scriptName(Character.UnicodeScript.of(cp)) ?: continue
+                count[s] = (count[s] ?: 0) + 1
+            }
+        }
+        val total = count.values.sum()
+        val best = count.maxByOrNull { it.value } ?: return null
+        return best.key.takeIf { total >= 2 && best.value * 2 > total }
+    }
+
+    private fun scriptName(s: Character.UnicodeScript): String? = when (s) {
+        Character.UnicodeScript.LATIN -> "latin"
+        Character.UnicodeScript.CYRILLIC -> "cyrillic"
+        Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA,
+        Character.UnicodeScript.HANGUL -> "cjk"
+        Character.UnicodeScript.ARABIC -> "arabic"
+        Character.UnicodeScript.HEBREW -> "hebrew"
+        Character.UnicodeScript.GREEK -> "greek"
+        Character.UnicodeScript.DEVANAGARI -> "devanagari"
+        Character.UnicodeScript.THAI -> "thai"
+        else -> null
+    }
+
+    /** The writing system [lang] is written in (see [script]). */
+    fun scriptOfLang(lang: String): String = when (lang) {
+        "ru", "uk" -> "cyrillic"
+        "zh", "ja", "ko" -> "cjk"
+        "ar", "fa" -> "arabic"
+        "he" -> "hebrew"
+        "el" -> "greek"
+        "hi" -> "devanagari"
+        "th" -> "thai"
+        else -> "latin"
     }
 
     /** Confidence from how much of the line is in the script and how many letters there are. */

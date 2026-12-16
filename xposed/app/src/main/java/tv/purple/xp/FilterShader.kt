@@ -147,6 +147,14 @@ vec3 bokehColor(float h) {
     return uBokehColor * (0.8 + 0.4 * h);
 }
 
+// Smooth 1D value noise, for the uneven top of the snow on the ground.
+float vnoise(float x) {
+    float i = floor(x);
+    float f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(hash(vec2(i, 3.7)), hash(vec2(i + 1.0, 3.7)), f);
+}
+
 vec4 filterMain(vec2 p) {
     float a = 0.0;
     float w = 0.0;
@@ -526,16 +534,65 @@ vec4 filterMain(vec2 p) {
         float v = smoothstep(uVigSize, uVigSize + 0.55, r);
         own = a > 0.0 ? own * (1.0 - a * v) : mix(own, vec3(1.0), -a * v * 0.85);
     }
+    a = f_snow.x;
+    if (a > 0.003) {
+        // Three layers of flakes: near ones bigger, brighter and faster, far ones small and slow.
+        float u = uSize.y / 1080.0;
+        float sp = 0.25 + f_snow.y * 1.5;
+        float sz = 0.4 + f_snow.z * 1.6;
+        float flake = 0.0;
+        for (int k = 0; k < 3; k++) {
+            float fl = float(k);
+            float depth = 1.0 - fl * 0.32;
+            float S = u * (86.0 - fl * 22.0);
+            vec2 drift = vec2(uTime * uSnow.y * u * 70.0 * depth, uTime * u * 55.0 * sp * (0.4 + 0.6 * depth));
+            vec2 pp = p - drift + vec2(fl * 53.0, fl * 29.0);
+            vec2 c = floor(pp / S);
+            float r = hash(c + fl * 19.3);
+            if (r < uSnow.x) {
+                vec2 ctr = (c + 0.25 + 0.5 * vec2(hash(c + 1.7 + fl), hash(c + 5.3 + fl))) * S;
+                ctr.x += sin(uTime * (0.5 + r * 1.2) * sp + r * 40.0) * S * 0.12;
+                float rad = u * sz * mix(2.6, 5.5, (depth - 0.36) / 0.64) * (0.6 + 0.8 * hash(c + 9.1 + fl));
+                float d = length(pp - ctr);
+                float core = 1.0 - smoothstep(rad * 0.35, rad, d);
+                float halo = 1.0 - smoothstep(rad, rad * 2.8, d);
+                float tw = 0.8 + 0.2 * sin(uTime * (1.5 + r * 3.0) + r * 60.0);
+                flake += (core * 0.85 + halo * 0.22) * tw * (0.45 + 0.55 * depth);
+            }
+        }
+        own = mix(own, vec3(0.96, 0.98, 1.0), clamp(flake * a, 0.0, 1.0));
+        if (uSnow.z > 0.5) {
+            // A thin layer of snow along the bottom: bumpy on top, a bright rim, the odd glint.
+            float x = p.x / u;
+            float top = uSize.y - u * (7.0 + 7.0 * vnoise(x / 70.0) + 3.0 * vnoise(x / 17.0 + 7.0) + 1.2 * vnoise(x / 5.0 + 3.0));
+            float edge = smoothstep(top - u * 1.0, top + u * 1.2, p.y);
+            if (edge > 0.0) {
+                float inside = clamp((p.y - top) / (u * 12.0), 0.0, 1.0);
+                float rim = 1.0 - smoothstep(u * 0.5, u * 3.0, p.y - top);
+                vec3 sn = mix(vec3(0.9, 0.93, 0.985), vec3(1.0), rim) * (1.0 - 0.12 * inside);
+                sn *= 0.95 + 0.05 * hash(floor(p / max(u, 1.0)));
+                float G = u * 4.0;
+                vec2 gc = floor(p / G);
+                float hg = hash(gc + 71.0);
+                if (hg > 0.9 && inside < 0.75) {
+                    float gd = length(p - (gc + 0.5) * G) / u;
+                    float pulse = pow(max(sin(uTime * (1.0 + hg * 2.5) + hg * 90.0), 0.0), 8.0);
+                    sn = min(sn + vec3(pulse * (clamp(1.4 - gd, 0.0, 1.0) + 0.35 * clamp(1.0 - gd / 3.5, 0.0, 1.0))), vec3(1.0));
+                }
+                own = mix(own, sn, edge * min(1.0, a * 1.5));
+            }
+        }
+    }
     return vec4(own, 1.0);
 }
 """
 
     private val COMMON_UNIFORMS = listOf("uSize", "uBlur", "uBlend", "uSeed", "uGrainSize",
-        "uGrainColor", "uVigSize", "uTime", "uBokehMode", "uBokehColor", "uBokehDensity",
+        "uGrainColor", "uVigSize", "uTime", "uBokehMode", "uBokehColor", "uBokehDensity", "uSnow",
         "uHslH0", "uHslH1", "uHslS0", "uHslS1", "uHslL0", "uHslL1", "uCal0", "uCal1", "uCal2", "uSplit", "uLutN")
 
     private const val EXTRA_UNIFORMS =
-        "uniform float uTime;\nuniform float uBokehMode;\nuniform vec3 uBokehColor;\nuniform float uBokehDensity;\n" +
+        "uniform float uTime;\nuniform float uBokehMode;\nuniform vec3 uBokehColor;\nuniform float uBokehDensity;\nuniform vec4 uSnow;\n" +
         "uniform vec4 uHslH0;\nuniform vec4 uHslH1;\nuniform vec4 uHslS0;\nuniform vec4 uHslS1;\n" +
         "uniform vec4 uHslL0;\nuniform vec4 uHslL1;\nuniform vec3 uCal0;\nuniform vec3 uCal1;\nuniform vec3 uCal2;\n" +
         "uniform vec4 uSplit;\nuniform float uLutN;\n"

@@ -31,6 +31,14 @@ class LangGuessTest {
     @Test fun otherScripts() {
         assertEquals("ru", lang("привет всем, как дела у вас сегодня?"))
         assertEquals("uk", lang("привіт усім, як у вас справи сьогодні? дуже добре"))
+        // Short Russian chat lines with few listed words.
+        for (t in listOf("Мы играли в новую гачу", "Сильвер паласе которая", "Можно", "как жить",
+                "блять платно", "Я новенький кста", "в майнкрафтере года я и арисоску смотрю и шарлиз")) {
+            val g = LangGuess.guess(t)
+            assertEquals(t, "ru", g.lang)
+            assertTrue(t, g.confidence >= Translator.MIN_CONFIDENCE)
+        }
+        assertEquals("uk", lang("дякую, це було класно"))
         assertEquals("zh", lang("这个游戏太难了"))
         assertEquals("ja", lang("このゲームは難しいです"))
         assertEquals("ko", lang("이 게임 너무 어려워요"))

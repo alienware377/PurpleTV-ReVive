@@ -697,6 +697,23 @@ object FiltersPanel {
                     FilterDefs.setExtraInt("vignette", "size", it); onExtra()
                 })
                 "bokeh" -> buildBokeh()
+                "snow" -> {
+                    extras.addView(miniSlider(ctx, "Flake size", 0, 100, FilterDefs.extraInt("snow", "size", 40)) {
+                        FilterDefs.setExtraInt("snow", "size", it); onExtra()
+                    })
+                    extras.addView(miniSlider(ctx, "How many", 0, 100, FilterDefs.extraInt("snow", "density", 45)) {
+                        FilterDefs.setExtraInt("snow", "density", it); onExtra()
+                    })
+                    extras.addView(miniSlider(ctx, "Speed", 0, 100, FilterDefs.extraInt("snow", "speed", 35)) {
+                        FilterDefs.setExtraInt("snow", "speed", it); onExtra()
+                    })
+                    extras.addView(miniSlider(ctx, "Wind (left or right)", -100, 100, FilterDefs.extraInt("snow", "wind", 0)) {
+                        FilterDefs.setExtraInt("snow", "wind", it); onExtra()
+                    })
+                    extras.addView(switchRow(ctx, "Snow on the ground", FilterDefs.extraBool("snow", "ground", true)) {
+                        FilterDefs.setExtraBool("snow", "ground", it); onExtra()
+                    })
+                }
                 "glow" -> GradeControls.build(ctx, f.key, extras) { onExtra() }
                 else -> if (f.group == FilterDefs.Group.GRADE) {
                     GradeControls.build(ctx, f.key, extras) {

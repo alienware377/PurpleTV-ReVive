@@ -289,6 +289,15 @@ object FilterIcons {
                 floatArrayOf(0.6f, 0.68f, 0.2f), floatArrayOf(0.28f, 0.72f, 0.11f))
             for (k in 0..3) { f.color = cols[k]; c.drawCircle(s * pts[k][0], s * pts[k][1], s * pts[k][2], f) }
         }
+        "snow" -> icon { c, s, st, f ->
+            st.strokeWidth = s * 0.06f
+            for (k in 0..2) {
+                val ang = Math.toRadians(k * 60.0)
+                val dx = (Math.cos(ang) * s * 0.3).toFloat(); val dy = (Math.sin(ang) * s * 0.3).toFloat()
+                c.drawLine(s * 0.5f - dx, s * 0.44f - dy, s * 0.5f + dx, s * 0.44f + dy, st)
+            }
+            c.drawRoundRect(RectF(s * 0.1f, s * 0.8f, s * 0.9f, s * 0.9f), s * 0.05f, s * 0.05f, f)
+        }
         "g_shift" -> icon { c, s, _, f ->
             val off = floatArrayOf(0f, 0.12f, -0.08f, 0.05f)
             for (k in 0..3) c.drawRect(s * (0.18f + off[k]), s * (0.18f + k * 0.17f), s * (0.82f + off[k]), s * (0.3f + k * 0.17f), f)

@@ -273,6 +273,8 @@ object DevBridge {
             "into" -> Translator.download(ctx, i.getStringExtra("lang").orEmpty(), progress, done)
             "tr" -> Thread({
                 val t0 = System.currentTimeMillis()
+                log("DEV tr online ${OnlineTranslate.name(OnlineTranslate.service())}, ready " +
+                    runCatching { OnlineTranslate.readyInto(ctx, i.getStringExtra("to") ?: "en") }.fold({ "$it" }, { "failed: $it" }))
                 val out = runCatching { Translator.translate(i.getStringExtra("text").orEmpty(), i.getStringExtra("from"), i.getStringExtra("to") ?: "en") }
                 log("DEV tr result in ${System.currentTimeMillis() - t0} ms: ${out.getOrElse { "failed: $it" }}")
             }, "ptv-tr-test").start()
