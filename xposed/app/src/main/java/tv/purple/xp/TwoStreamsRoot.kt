@@ -115,11 +115,94 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
     private var captionPick = -1
     @Volatile private var captionName: String? = null
     @Volatile private var captionFrom = 0L
-    private val sheetHost = FrameLayout(act).apply {
+    /** Which panel is open: "emotes", "points" or "bits". */
+    private var sheetKind = ""
+    /**
+     * Holds Twitch's panel. A downward swipe on the emote picker pulls it down and closes it, but
+     * only once the list under the finger is scrolled to the top, so scrolling back up still works.
+     */
+    private val sheetHost = object : FrameLayout(act) {
+        private val slop = ViewConfiguration.get(act).scaledTouchSlop
+        private var downX = 0f
+        private var downY = 0f
+        private var dragging = false
+        private var startRaw = 0f
+        private var vt: VelocityTracker? = null
+
+        /** True when some view under (x, y) can still scroll up. */
+        private fun scrollsUpAt(v: View, x: Float, y: Float): Boolean {
+            if (v !== this && v.canScrollVertically(-1)) return true
+            if (v !is ViewGroup) return false
+            for (i in v.childCount - 1 downTo 0) {
+                val c = v.getChildAt(i)
+                if (c.visibility != View.VISIBLE) continue
+                val cx = x + v.scrollX - c.left - c.translationX
+                val cy = y + v.scrollY - c.top - c.translationY
+                if (cx >= 0 && cy >= 0 && cx < c.width && cy < c.height && scrollsUpAt(c, cx, cy)) return true
+            }
+            return false
+        }
+
+        override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+            if (sheetKind != "emotes") return false
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.x; downY = e.y; dragging = false
+                    vt?.recycle(); vt = VelocityTracker.obtain().also { it.addMovement(e) }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    vt?.addMovement(e)
+                    val dy = e.y - downY
+                    if (dy > slop && dy > abs(e.x - downX) * 1.5f && !scrollsUpAt(this, downX, downY)) {
+                        dragging = true
+                        startRaw = e.rawY
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        return true
+                    }
+                }
+            }
+            return false
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (!dragging) return super.onTouchEvent(e)
+            vt?.addMovement(e)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    // Screen position: sliding this view moves e.y along with it.
+                    val t = max(0f, e.rawY - startRaw)
+                    translationY = t
+                    sheetClose.translationY = t
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    dragging = false
+                    val v = vt?.let { it.computeCurrentVelocity(1000); it.yVelocity } ?: 0f
+                    vt?.recycle(); vt = null
+                    val fling = v > 1000 * resources.displayMetrics.density
+                    if (e.actionMasked == MotionEvent.ACTION_UP && (fling || translationY > height * 0.25f)) {
+                        val ms = 180L
+                        sheetClose.animate().translationY(height.toFloat()).setDuration(ms).start()
+                        animate().translationY(height.toFloat()).setDuration(ms).withEndAction { closeSheet() }.start()
+                    } else {
+                        animate().translationY(0f).setDuration(150).start()
+                        sheetClose.animate().translationY(0f).setDuration(150).start()
+                    }
+                }
+            }
+            return true
+        }
+    }.apply {
         id = View.generateViewId()
         setBackgroundColor(BG)
         isClickable = true
         visibility = View.GONE
+    }
+
+    /** Puts the panel back in place, with no slide left over from a swipe. */
+    private fun resetSheetSlide() {
+        sheetHost.animate().cancel(); sheetHost.translationY = 0f
+        sheetClose.animate().cancel(); sheetClose.translationY = 0f
     }
     /**
      * Pulled down into a small box over Twitch: only the two players, stacked, and Twitch's own
@@ -415,6 +498,8 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         val id = s.channelId
         if (id == null) { toast(context, "Not connected to chat yet"); return }
         closeSheet()
+        resetSheetSlide()
+        sheetKind = kind
         val name = s.player.info.displayName ?: s.login
         s.chat.hideKeys()
         EmoteRepo.loadChannelAsync(id, s.login)
@@ -465,6 +550,8 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
     fun closeSheet(): Boolean {
         if (sheetOwner < 0) return false
         sheetOwner = -1
+        sheetKind = ""
+        resetSheetSlide()
         DualCards.closeSheet(act)
         EmoteAutocomplete.useBox(null)
         sheetHost.visibility = View.GONE

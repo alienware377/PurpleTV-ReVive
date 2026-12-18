@@ -100,6 +100,14 @@ internal object ChatTokens {
         return MSG_ID.find(s)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
     }
 
+    private val NONCE = Regex("client-nonce=([^,}\\s]*)")
+
+    /** The nonce the app gives a line you send; such a line has no message id until Twitch names one. */
+    fun clientNonce(msg: Any): String? {
+        val s = runCatching { msg.toString() }.getOrNull() ?: return null
+        return NONCE.find(s)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
+    }
+
     private const val EMOTE = "EmoteToken("
     private const val URL = "UrlToken("
     private val LABELLED_TEXT = Regex("text=([^,)]*)")
