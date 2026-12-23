@@ -431,6 +431,9 @@ object LiveCaptions {
 
     /** A feature bubble on the player controls is under the box: it waits, keeping its place. */
     private var behindTip = false
+    /** True for the captions box when it scrolls (the history box) or is being moved. */
+    fun takesTouches(v: View): Boolean = v.tag == TAG && v === boxRef?.get() && (builtStyle == 1 || moving)
+
     private fun shownState() = if (behindTip) View.INVISIBLE else View.VISIBLE
 
     private fun dp(v: View, x: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, x, v.resources.displayMetrics).toInt()

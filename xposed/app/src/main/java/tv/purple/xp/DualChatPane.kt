@@ -771,6 +771,8 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         stoppedByDetach = false
         readStyle()
         DualIrc.join(context, login, irc)
+        historyAsked = false
+        loadHistory()
         // The global lists are worth having before the channel id is known: most badges and many
         // emotes are global.
         val id = channelId.orEmpty()
@@ -832,6 +834,7 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         if (started) {
             main.removeCallbacks(badgeRetry)
             main.postDelayed(badgeRetry, BADGE_RETRY_MS)
+            loadHistory()
         }
     }
 
@@ -915,12 +918,19 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
 
     /** A chatter's line. False when there was nothing to show, or the blacklist hides it. */
     private fun chat(m: IrcMsg, header: String?, tint: Int): Boolean {
-        val raw = m.text ?: return false
-        val who = (m.nick ?: m.tag("login"))?.lowercase() ?: return false
+        val l = lineOf(m, header, tint, ++seq) ?: return false
+        add(l)
+        return true
+    }
+
+    /** The row for a chatter's line, or null when there is nothing to show or the blacklist hides it. */
+    private fun lineOf(m: IrcMsg, header: String?, tint: Int, n: Long): Line? {
+        val raw = m.text ?: return null
+        val who = (m.nick ?: m.tag("login"))?.lowercase() ?: return null
         val body = IrcParse.action(raw)
         val text = body ?: raw
-        if (hidden(who, text)) return false
-        add(Line(++seq, text,
+        if (hidden(who, text)) return null
+        return Line(n, text,
             id = m.tag("id"),
             userId = m.tag("user-id"),
             login = who,
@@ -934,8 +944,48 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
             tint = tint,
             replyTo = m.tag("reply-parent-display-name") ?: m.tag("reply-parent-user-login"),
             replyBody = m.tag("reply-parent-msg-body"),
-            gifs = if (body == null) IrcParse.gifRanges(m.tag("gifs"), text) else emptyList()))
-        return true
+            gifs = if (body == null) IrcParse.gifRanges(m.tag("gifs"), text) else emptyList())
+    }
+
+    // ---- earlier lines ----
+
+    /** Set once per start, so the earlier lines are asked for only once. */
+    private var historyAsked = false
+
+    private fun loadHistory() {
+        val id = channelId?.takeIf { it.isNotBlank() } ?: return
+        if (historyAsked || !started) return
+        historyAsked = true
+        DualHistory.load(context, login, id) { msgs -> if (started && channelId == id) addHistory(msgs) }
+    }
+
+    /**
+     * Puts lines from before this pane joined above the ones it has already shown. Lines it already
+     * has are skipped, and the list stays at the newest line if it was there.
+     */
+    private fun addHistory(msgs: List<IrcMsg>) {
+        if (msgs.isEmpty()) return
+        val have = HashSet<String>()
+        for (l in items) l.id?.let { have.add(it) }
+        for (l in pending) l.id?.let { have.add(it) }
+        // Older than everything shown, and before it in the list: numbered below it, counting down.
+        var n = (items.firstOrNull()?.seq ?: pending.firstOrNull()?.seq ?: seq + 1) - msgs.size - 1
+        val earlier = ArrayList<Line>(msgs.size)
+        for (m in msgs) {
+            val l = lineOf(m, null, 0, n++) ?: continue
+            if (l.id != null && !have.add(l.id!!)) continue
+            if (m.tags[DualHistory.DELETED] != null) markDeleted(l)
+            earlier.add(l)
+        }
+        if (earlier.isEmpty()) return
+        val follow = !list.isShown || list.height == 0 || atBottom()
+        val first = list.firstVisiblePosition
+        val firstTop = (list.getChildAt(0)?.top ?: list.paddingTop) - list.paddingTop
+        val room = (MAX_LINES - items.size - pending.size).coerceAtLeast(0)
+        val put = if (earlier.size > room) earlier.subList(earlier.size - room, earlier.size) else earlier
+        if (put.isEmpty()) return
+        try { items.addAll(0, put) } finally { adapter.notifyDataSetChanged() }
+        if (follow) jumpToEnd() else list.setSelectionFromTop(first + put.size, firstTop)
     }
 
     /** Subs, gift subs, raids, announcements: Twitch's own sentence in grey, then the chatter's
@@ -1105,7 +1155,7 @@ class DualChatPane(ctx: Context, val login: String) : LinearLayout(ctx) {
         val bg = when {
             l.mark != 0 -> l.mark
             l.tint != 0 -> l.tint
-            alt && l.seq % 2L == 1L -> ALT_TINT
+            alt && Math.floorMod(l.seq, 2L) == 1L -> ALT_TINT
             else -> 0
         }
         if (row.bgNow != bg) { row.bgNow = bg; row.setBackgroundColor(bg) }

@@ -118,7 +118,7 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
     /** Which panel is open: "emotes", "points" or "bits". */
     private var sheetKind = ""
     /**
-     * Holds Twitch's panel. A downward swipe on the emote picker pulls it down and closes it, but
+     * Holds Twitch's panel. A downward swipe on the emote picker or the bits panel pulls it down and closes it, but
      * only once the list under the finger is scrolled to the top, so scrolling back up still works.
      */
     private val sheetHost = object : FrameLayout(act) {
@@ -144,7 +144,7 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         }
 
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
-            if (sheetKind != "emotes") return false
+            if (sheetKind != "emotes" && sheetKind != "bits") return false
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = e.x; downY = e.y; dragging = false
@@ -152,20 +152,31 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
                 }
                 MotionEvent.ACTION_MOVE -> {
                     vt?.addMovement(e)
-                    val dy = e.y - downY
-                    if (dy > slop && dy > abs(e.x - downX) * 1.5f && !scrollsUpAt(this, downX, downY)) {
-                        dragging = true
-                        startRaw = e.rawY
-                        parent?.requestDisallowInterceptTouchEvent(true)
-                        return true
-                    }
+                    if (startsDrag(e)) return true
                 }
+            }
+            return false
+        }
+
+        /** A move far enough down, mostly downward, where nothing under the finger scrolls up. */
+        private fun startsDrag(e: MotionEvent): Boolean {
+            val dy = e.y - downY
+            if (dy > slop && dy > abs(e.x - downX) * 1.5f && !scrollsUpAt(this, downX, downY)) {
+                dragging = true
+                startRaw = e.rawY
+                parent?.requestDisallowInterceptTouchEvent(true)
+                return true
             }
             return false
         }
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
+            // A press on an empty part of the panel lands here, not in the intercept above.
+            if (!dragging && e.actionMasked == MotionEvent.ACTION_MOVE && (sheetKind == "emotes" || sheetKind == "bits")) {
+                vt?.addMovement(e)
+                if (!startsDrag(e)) return super.onTouchEvent(e)
+            }
             if (!dragging) return super.onTouchEvent(e)
             vt?.addMovement(e)
             when (e.actionMasked) {
@@ -1123,8 +1134,10 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
                 val onControl = k >= 0 && onPlayerControl(k, ev.x, ev.y)
                 downOn = if (onControl) -1 else k
                 val zoomed = !onControl && k >= 0 && slots[k]?.player?.zoomed == true
-                panOn = if (zoomed) k else -1
-                pullOn = if (!onControl && !zoomed) k else -1
+                // The captions box scrolls and moves under its own finger: no pull or pan from there.
+                val onBox = k >= 0 && onCaptions(k, ev.x, ev.y)
+                panOn = if (zoomed && !onBox) k else -1
+                pullOn = if (!onControl && !zoomed && !onBox) k else -1
                 pullY = ev.rawY
                 lastX = ev.x
                 lastY = ev.y
@@ -1305,6 +1318,19 @@ internal class TwoStreamsRoot(private val act: Activity, private val ui: Ui) : F
         for (j in 0 until p.childCount) {
             val c = p.getChildAt(j)
             if (c.visibility == View.VISIBLE && c.isClickable && lx >= c.left && lx < c.right && ly >= c.top && ly < c.bottom) return true
+        }
+        return false
+    }
+
+    /** Whether ([x], [y]) is on the captions box in player [k] while it takes touches itself. */
+    private fun onCaptions(k: Int, x: Float, y: Float): Boolean {
+        val p = slots[k]?.player ?: return false
+        val lx = x - p.left
+        val ly = y - p.top
+        for (j in 0 until p.childCount) {
+            val c = p.getChildAt(j)
+            if (c.visibility != View.VISIBLE || !LiveCaptions.takesTouches(c)) continue
+            if (lx >= c.x && lx < c.x + c.width && ly >= c.y && ly < c.y + c.height) return true
         }
         return false
     }

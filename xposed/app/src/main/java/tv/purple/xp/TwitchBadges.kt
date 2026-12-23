@@ -113,6 +113,13 @@ object TwitchBadges {
         if (set.isEmpty()) return null
         val ch = if (channelId.isNotEmpty()) channels[channelId] else null
         val g = global
+        // A line kept from Twitch's own chat names its badge by picture, not by version.
+        if (version.startsWith("~")) {
+            val pic = "/" + version.substring(1) + "/"
+            val b = sequenceOf(ch, g).filterNotNull().flatMap { it.exact.entries.asSequence() }
+                .firstOrNull { it.key.startsWith("$set/") && it.value.url.contains(pic) }?.value ?: return null
+            return b.url to b.title
+        }
         val b = ch?.exact?.get("$set/$version") ?: g?.exact?.get("$set/$version")
             ?: ch?.find(set, version) ?: g?.find(set, version) ?: return null
         return b.url to b.title

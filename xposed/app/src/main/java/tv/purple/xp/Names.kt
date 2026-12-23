@@ -28,6 +28,11 @@ object Names {
     //   f86.a=timestamp  f86.c="username: "  f86.e=body  f86.f=bool
     val ASSEMBLER: String get() = TwitchVersion.pick("v46", "b86")   // .b(...) -> chat line model (f86 / lb6)
     const val ASSEMBLER_METHOD = "b"
+
+    // Builds the LiveChatMessage for each chat line as it arrives: .a for live lines, .b for
+    // lines from the recent-messages list. Fed to ChatBuffer.
+    val CHAT_FACTORY: String get() = TwitchVersion.pick("y86", "ec6")
+    val CHAT_FACTORY_METHODS = listOf("a", "b")
     const val BODY_FIELD = "e"            // f86.e : CharSequence = the message body
     const val NAME_FIELD = "c"            // f86.c : CharSequence = "username: " (badges/pronouns)
     const val BADGE_FIELD = "b"           // f86.b : CharSequence = Twitch's own badges

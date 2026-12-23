@@ -68,6 +68,9 @@ internal object ChatTokens {
         }
     }
 
+    /** The message's token list, as is. */
+    fun tokens(msg: Any): List<*> { resolve(msg); return list(msg) }
+
     private fun list(msg: Any): List<*> =
         runCatching { fTokens?.get(msg) as? List<*> }.getOrNull() ?: emptyList<Any>()
 
