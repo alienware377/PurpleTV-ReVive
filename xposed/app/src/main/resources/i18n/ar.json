@@ -695,7 +695,10 @@
 "Download a translation language first under Captions & translation, or turn on online translation there": "نزّل لغة ترجمة أولًا من التسميات التوضيحية والترجمة، أو شغّل الترجمة عبر الإنترنت هناك",
 "Could not translate this line. Try another language, or turn on online translation": "تعذّرت ترجمة هذا السطر. جرّب لغة أخرى، أو شغّل الترجمة عبر الإنترنت",
 "Happy holidays! To celebrate, we turned on a new snow effect. To turn it off, tap this button, then Effects > Snow.": "عطلة سعيدة! احتفالًا بها، شغّلنا تأثير ثلج جديدًا. لإيقافه، اضغط هذا الزر، ثم Effects > Snow.",
-"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "كانت المرشحات متوقفة، فشغّلناها من جديد من أجل الثلج. بقيت إعدادات المرشحات الأخرى كما هي، وهي تعمل الآن أيضًا."
+"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "كانت المرشحات متوقفة، فشغّلناها من جديد من أجل الثلج. بقيت إعدادات المرشحات الأخرى كما هي، وهي تعمل الآن أيضًا.",
+"Captions on this stream": "الترجمة النصية في هذا البث",
+"Twitch's captions, when the stream has them": "ترجمة Twitch النصية، عندما تتوفر في البث",
+"PurpleTV's own captions": "الترجمة النصية الخاصة بـ PurpleTV"
 },
 "templates": {
 "\n\nsherpa-onnx by k2-fsa (Apache-2.0) with ONNX Runtime (MIT); it includes espeak-ng (GPL-3.0). Licences and source: {0}": "\n\nsherpa-onnx من k2-fsa (Apache-2.0) مع ONNX Runtime (MIT)، ويتضمن espeak-ng (GPL-3.0). التراخيص والمصدر: {0}",

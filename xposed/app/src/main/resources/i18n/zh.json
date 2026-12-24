@@ -695,7 +695,10 @@
 "Download a translation language first under Captions & translation, or turn on online translation there": "请先在“字幕与翻译”中下载一种翻译语言，或在那里开启在线翻译",
 "Could not translate this line. Try another language, or turn on online translation": "无法翻译这一行。请换一种语言，或开启在线翻译",
 "Happy holidays! To celebrate, we turned on a new snow effect. To turn it off, tap this button, then Effects > Snow.": "节日快乐！为了庆祝，我们开启了新的下雪效果。要关闭它，请点这个按钮，然后选 Effects > Snow。",
-"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "你的滤镜之前是关闭的，所以我们为了下雪效果重新打开了它们。你的其他滤镜设置都保持不变，现在也重新生效了。"
+"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "你的滤镜之前是关闭的，所以我们为了下雪效果重新打开了它们。你的其他滤镜设置都保持不变，现在也重新生效了。",
+"Captions on this stream": "此直播的字幕",
+"Twitch's captions, when the stream has them": "Twitch 字幕（直播有字幕时）",
+"PurpleTV's own captions": "PurpleTV 自己的字幕"
 },
 "templates": {
 "\n\nsherpa-onnx by k2-fsa (Apache-2.0) with ONNX Runtime (MIT); it includes espeak-ng (GPL-3.0). Licences and source: {0}": "\n\nsherpa-onnx（k2-fsa，Apache-2.0），搭配 ONNX Runtime（MIT）；其中包含 espeak-ng（GPL-3.0）。许可证和源代码：{0}",

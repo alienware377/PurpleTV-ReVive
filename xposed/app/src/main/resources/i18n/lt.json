@@ -695,7 +695,10 @@
 "Download a translation language first under Captions & translation, or turn on online translation there": "Pirmiausia atsisiųskite vertimo kalbą skiltyje „Subtitrai ir vertimas“ arba ten įjunkite internetinį vertimą",
 "Could not translate this line. Try another language, or turn on online translation": "Nepavyko išversti šios eilutės. Pabandykite kitą kalbą arba įjunkite internetinį vertimą",
 "Happy holidays! To celebrate, we turned on a new snow effect. To turn it off, tap this button, then Effects > Snow.": "Linksmų švenčių! Švęsdami įjungėme naują sniego efektą. Norėdami jį išjungti, palieskite šį mygtuką, tada Effects > Snow.",
-"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "Jūsų filtrai buvo išjungti, todėl dėl sniego juos vėl įjungėme. Kiti filtrų nustatymai liko tokie patys ir dabar taip pat vėl įjungti."
+"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "Jūsų filtrai buvo išjungti, todėl dėl sniego juos vėl įjungėme. Kiti filtrų nustatymai liko tokie patys ir dabar taip pat vėl įjungti.",
+"Captions on this stream": "Šios transliacijos subtitrai",
+"Twitch's captions, when the stream has them": "Twitch subtitrai, kai transliacija jų turi",
+"PurpleTV's own captions": "PurpleTV subtitrai"
 },
 "templates": {
 "\n\nsherpa-onnx by k2-fsa (Apache-2.0) with ONNX Runtime (MIT); it includes espeak-ng (GPL-3.0). Licences and source: {0}": "\n\nsherpa-onnx, sukūrė k2-fsa (Apache-2.0), su ONNX Runtime (MIT); jame yra espeak-ng (GPL-3.0). Licencijos ir šaltinis: {0}",

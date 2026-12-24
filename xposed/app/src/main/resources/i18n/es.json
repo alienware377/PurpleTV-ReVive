@@ -695,7 +695,10 @@
 "Download a translation language first under Captions & translation, or turn on online translation there": "Descarga primero un idioma de traducción en Subtítulos y traducción, o activa allí la traducción en línea",
 "Could not translate this line. Try another language, or turn on online translation": "No se pudo traducir esta línea. Prueba otro idioma o activa la traducción en línea",
 "Happy holidays! To celebrate, we turned on a new snow effect. To turn it off, tap this button, then Effects > Snow.": "¡Felices fiestas! Para celebrarlo, activamos un nuevo efecto de nieve. Para quitarlo, toca este botón y luego Effects > Snow.",
-"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "Tenías los filtros apagados, así que los volvimos a activar para la nieve. Tus demás ajustes de filtros se mantienen igual y también vuelven a estar activos."
+"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "Tenías los filtros apagados, así que los volvimos a activar para la nieve. Tus demás ajustes de filtros se mantienen igual y también vuelven a estar activos.",
+"Captions on this stream": "Subtítulos en este directo",
+"Twitch's captions, when the stream has them": "Subtítulos de Twitch, cuando el directo los tiene",
+"PurpleTV's own captions": "Subtítulos propios de PurpleTV"
 },
 "templates": {
 "\n\nsherpa-onnx by k2-fsa (Apache-2.0) with ONNX Runtime (MIT); it includes espeak-ng (GPL-3.0). Licences and source: {0}": "\n\nsherpa-onnx de k2-fsa (Apache-2.0) con ONNX Runtime (MIT); incluye espeak-ng (GPL-3.0). Licencias y código fuente: {0}",

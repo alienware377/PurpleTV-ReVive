@@ -170,15 +170,51 @@ internal object SettingsPip {
                         DualCards.settings(a)
                     }
                 }
+                // Which captions this stream uses, when there is a stream to caption.
+                val login = LiveCaptions.login()
+                val cc = login?.let { l ->
+                    ImageView(ctx).apply {
+                        setImageDrawable(Ctl.Cc())
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        setPadding(dp(9f), dp(9f), dp(9f), dp(9f))
+                        contentDescription = I18n.t("Captions on this stream")
+                        isClickable = true
+                        setOnClickListener {
+                            val a = activityOf(ctx) ?: return@setOnClickListener
+                            runCatching { p.thisObject.javaClass.getMethod("dismiss").invoke(p.thisObject) }
+                            askCaptions(a, l)
+                        }
+                    }
+                }
                 p.result = FrameLayout(ctx).apply {
                     addView(sheet, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                     addView(gear, FrameLayout.LayoutParams(dp(42f), dp(42f), Gravity.TOP or Gravity.END).apply {
                         topMargin = dp(8f)
                         marginEnd = dp(58f)
                     })
+                    cc?.let {
+                        addView(it, FrameLayout.LayoutParams(dp(42f), dp(42f), Gravity.TOP or Gravity.END).apply {
+                            topMargin = dp(8f)
+                            marginEnd = dp(104f)
+                        })
+                    }
                 }
             }
         })
+    }
+
+    /** Twitch's captions (when the stream sends them) or this app's own, for stream [login]. */
+    private fun askCaptions(a: Activity, login: String) {
+        val app = LiveCaptions.appCaptions(login)
+        val items = arrayOf(I18n.t("Twitch's captions, when the stream has them"), I18n.t("PurpleTV's own captions"))
+        android.app.AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle(I18n.t("Captions on this stream"))
+            .setSingleChoiceItems(items, if (app) 1 else 0) { d, i ->
+                LiveCaptions.setAppCaptions(login, i == 1)
+                d.dismiss()
+            }
+            .setNegativeButton(I18n.t("Cancel"), null)
+            .show()
     }
 
     private fun activityOf(ctx: Context?): Activity? {

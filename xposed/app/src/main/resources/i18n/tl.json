@@ -695,7 +695,10 @@
 "Download a translation language first under Captions & translation, or turn on online translation there": "Mag-download muna ng wikang pagsasalin sa Captions at pagsasalin, o i-on doon ang online translation",
 "Could not translate this line. Try another language, or turn on online translation": "Hindi maisalin ang linyang ito. Sumubok ng ibang wika, o i-on ang online translation",
 "Happy holidays! To celebrate, we turned on a new snow effect. To turn it off, tap this button, then Effects > Snow.": "Maligayang pista! Bilang pagdiriwang, binuksan namin ang bagong snow effect. Para patayin, i-tap ang button na ito, tapos Effects > Snow.",
-"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "Naka-off ang mga filter mo, kaya binuksan namin ulit para sa snow. Ganoon pa rin ang iba mong filter settings, at naka-on na rin ulit ang mga iyon."
+"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "Naka-off ang mga filter mo, kaya binuksan namin ulit para sa snow. Ganoon pa rin ang iba mong filter settings, at naka-on na rin ulit ang mga iyon.",
+"Captions on this stream": "Captions sa stream na ito",
+"Twitch's captions, when the stream has them": "Captions ng Twitch, kapag mayroon ang stream",
+"PurpleTV's own captions": "Sariling captions ng PurpleTV"
 },
 "templates": {
 "\n\nsherpa-onnx by k2-fsa (Apache-2.0) with ONNX Runtime (MIT); it includes espeak-ng (GPL-3.0). Licences and source: {0}": "\n\nsherpa-onnx ng k2-fsa (Apache-2.0) kasama ang ONNX Runtime (MIT); kasama rito ang espeak-ng (GPL-3.0). Mga lisensya at source: {0}",

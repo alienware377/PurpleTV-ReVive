@@ -695,7 +695,10 @@
 "Download a translation language first under Captions & translation, or turn on online translation there": "먼저 자막 및 번역에서 번역 언어를 다운로드하거나 그곳에서 온라인 번역을 켜세요",
 "Could not translate this line. Try another language, or turn on online translation": "이 줄을 번역하지 못했어요. 다른 언어를 시도하거나 온라인 번역을 켜세요",
 "Happy holidays! To celebrate, we turned on a new snow effect. To turn it off, tap this button, then Effects > Snow.": "즐거운 연말 보내세요! 기념으로 새 눈 효과를 켰어요. 끄려면 이 버튼을 누른 다음 Effects > Snow로 가세요.",
-"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "필터가 꺼져 있어서 눈 효과를 위해 다시 켰어요. 다른 필터 설정은 그대로 두었고, 그 설정들도 다시 켜져 있어요."
+"Your filters were switched off, so we switched them back on for the snow. Your other filter settings are kept as they were, and are on again too.": "필터가 꺼져 있어서 눈 효과를 위해 다시 켰어요. 다른 필터 설정은 그대로 두었고, 그 설정들도 다시 켜져 있어요.",
+"Captions on this stream": "이 방송의 자막",
+"Twitch's captions, when the stream has them": "Twitch 자막 (방송에 있을 때)",
+"PurpleTV's own captions": "PurpleTV 자체 자막"
 },
 "templates": {
 "\n\nsherpa-onnx by k2-fsa (Apache-2.0) with ONNX Runtime (MIT); it includes espeak-ng (GPL-3.0). Licences and source: {0}": "\n\nsherpa-onnx(k2-fsa, Apache-2.0)와 ONNX Runtime(MIT). espeak-ng(GPL-3.0) 포함. 라이선스 및 소스: {0}",

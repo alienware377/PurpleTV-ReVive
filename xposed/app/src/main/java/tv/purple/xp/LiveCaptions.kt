@@ -144,7 +144,27 @@ object LiveCaptions {
     fun sttWanted(): Boolean = showing && onCached
 
     /** Captions: read the main player's own captions. Any thread, cheap. */
-    fun wantsCc(): Boolean = showing && onCached
+    fun wantsCc(): Boolean = showing && onCached && !appOnly
+
+    /**
+     * Per stream, "live_captions_app_<login>": true uses this app's speech to text on that stream
+     * even when it sends Twitch's own captions, which can be poor.
+     */
+    private const val KEY_APP = "live_captions_app_"
+    /** The shown stream is set to this app's captions. Set on main by the tick, read on IVS's thread. */
+    @Volatile private var appOnly = false
+
+    /** The stream the captions are for: the captions pane in two streams, else the live stream. */
+    fun login(): String? = TwoStreams.captionLogin() ?: RefreshButton.liveLogin()
+
+    fun appCaptions(login: String): Boolean = Settings.get(KEY_APP + login.lowercase(), false)
+
+    /** Uses this app's captions on [login] ([on]) or Twitch's when the stream has them. Main thread. */
+    fun setAppCaptions(login: String, on: Boolean) {
+        Settings.set(KEY_APP + login.lowercase(), on)
+        if (on && !on()) Settings.set(KEY, true)
+        main.post { runCatching { step() }.onFailure { log("LC step: $it") } }
+    }
 
     fun ccRecent(): Boolean {
         val t = lastCcAt
@@ -390,7 +410,14 @@ object LiveCaptions {
         if (now && moveAsked != 0L) {
             if (SystemClock.uptimeMillis() - moveAsked < MOVE_ASK_MS) beginMove() else moveAsked = 0L
         }
-        val login = TwoStreams.captionLogin() ?: RefreshButton.liveLogin()
+        val login = login()
+        val app = login != null && appCaptions(login)
+        if (app != appOnly) {
+            appOnly = app
+            // Twitch's last caption no longer counts, so speech to text starts at once.
+            if (app) { lastCcAt = 0L; if (ccRow.isNotEmpty() && !seen(ccRow)) finish(ccRow, false); ccRow = "" }
+            Stt.poke()
+        }
         if (login != null && login != historyOf) { history.clear(); historyOf = login }
         var box = boxRef?.get()
         if (!now || vid == null || root == null) { box?.visibility = View.GONE; return }

@@ -780,6 +780,9 @@
 "{0}{1} Offline voices only. Classic voices like eSpeak NG or RHVoice can be installed from the Play Store or F-Droid, and show up here when you open this list again",
 "{0}{1} Seen in chat lately: ${missed.joinToString(",
 "★ Added {0} to favorites",
-"★ Favorited {0}"
+"★ Favorited {0}",
+"Captions on this stream",
+"Twitch's captions, when the stream has them",
+"PurpleTV's own captions"
 ]
 }
